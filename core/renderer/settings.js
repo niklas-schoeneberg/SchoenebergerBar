@@ -150,7 +150,7 @@ function applyState(state) {
   el.clrAccent.value = state.accentColor || '#006666';
   el.valAccent.textContent = state.accentColor || '#006666';
 
-  const sat = state.saturation ?? 165;
+  const sat = Math.min(100, Math.max(0, state.saturation ?? 75));
   el.rngSaturation.value = String(sat);
   el.valSaturation.textContent = String(sat);
 
@@ -179,6 +179,7 @@ function applyState(state) {
     const target = state.pendingSettingsTab;
     state.pendingSettingsTab = '';
     switchToTab(target);
+    return;
   }
 
   const pluginsPanel = document.getElementById('panel-plugins');

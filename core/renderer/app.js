@@ -33,25 +33,46 @@ const el = {
   bookmarksList: document.getElementById('bookmarksList')
 };
 
-function hexToRgb(hex) {
+function hexToChannels(hex) {
   const clean = String(hex || '#006666').replace('#', '');
-  if (clean.length !== 6) return '0, 102, 102';
-  const r = parseInt(clean.slice(0, 2), 16) || 0;
-  const g = parseInt(clean.slice(2, 4), 16) || 0;
-  const b = parseInt(clean.slice(4, 6), 16) || 0;
-  return `${r}, ${g}, ${b}`;
+  if (clean.length !== 6) return [0, 102, 102];
+  return [
+    parseInt(clean.slice(0, 2), 16) || 0,
+    parseInt(clean.slice(2, 4), 16) || 0,
+    parseInt(clean.slice(4, 6), 16) || 0
+  ];
 }
 
 function renderState(state) {
   currentState = state;
   const rootStyle = document.documentElement.style;
-  rootStyle.setProperty('--accent-rgb', hexToRgb(state.accentColor));
+  const [ar, ag, ab] = hexToChannels(state.accentColor);
+  const satRatio = Math.min(100, Math.max(0, state.saturation ?? 75)) / 100;
+  const er = Math.round(10 * (1 - satRatio) + ar * satRatio);
+  const eg = Math.round(12 * (1 - satRatio) + ag * satRatio);
+  const eb = Math.round(14 * (1 - satRatio) + ab * satRatio);
+
+  rootStyle.setProperty('--accent-rgb', `${ar}, ${ag}, ${ab}`);
+  rootStyle.setProperty('--effect-rgb', `${er}, ${eg}, ${eb}`);
+
   const mat = state.material || 'acrylic';
-  const alpha = mat === 'solid' ? 1 : (typeof state.glassOpacity === 'number' ? state.glassOpacity : 0.18);
-  const blur = mat === 'solid' ? '0px' : '28px';
+  const strength = Math.min(1, Math.max(0.05, typeof state.glassOpacity === 'number' ? state.glassOpacity : 0.18));
+
+  let alpha = 1;
+  let blur = '0px';
+  if (mat === 'acrylic') {
+    alpha = +(0.06 + strength * 0.72).toFixed(3);
+    blur = `${Math.round(strength * 40)}px`;
+  } else if (mat === 'glass') {
+    alpha = +(0.06 + strength * 0.68).toFixed(3);
+    blur = `${Math.round(strength * 36)}px`;
+  } else if (mat === 'transparent') {
+    alpha = +(0.05 + strength * 0.75).toFixed(3);
+    blur = `${Math.round(strength * 10)}px`;
+  }
+
   rootStyle.setProperty('--glass-alpha', String(alpha));
   rootStyle.setProperty('--glass-blur', blur);
-  rootStyle.setProperty('--glass-sat', `${state.saturation ?? 165}%`);
   document.documentElement.dataset.material = mat;
 
   el.btnPin.classList.toggle('active', Boolean(state.pinnedOpen));
