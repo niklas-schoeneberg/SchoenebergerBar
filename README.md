@@ -2,55 +2,64 @@
   <img src="core/assets/logo.png" alt="SchöneBar Logo" width="84" />
   <h1>SchöneBar</h1>
   <p><strong>Die schlanke, modulare Windows-Seitenleiste im dunklen Glassmorphism-Design.</strong></p>
+
+  <!-- Centered Clickable Status Pills -->
+  <p>
+    <a href="https://github.com/niklas-schoeneberg/SchoeneBar/releases/latest">
+      <img src="https://img.shields.io/github/v/release/niklas-schoeneberg/SchoeneBar?label=Latest%20Version&color=006666&style=for-the-badge" alt="Latest Version" />
+    </a>
+    <a href="#extension---modules">
+      <img src="https://img.shields.io/badge/Add--ons-1%20verf%C3%BCgbar-006666?style=for-the-badge" alt="Add-ons: 1" />
+    </a>
+    <a href="#copyright-and-license">
+      <img src="https://img.shields.io/badge/License-MIT-006666?style=for-the-badge" alt="License: MIT" />
+    </a>
+  </p>
+
+  <!-- Table of Contents -->
+  <p>
+    <a href="#quick-start">Quick start</a> •
+    <a href="#what-it-can-do">What it can do</a> •
+    <a href="#extension---modules">Extension - Modules</a> •
+    <a href="#copyright-and-license">Copyright and license</a>
+  </p>
 </div>
 
 ---
 
-## Was ist SchöneBar?
+## Quick start
 
-**SchöneBar** ist eine unauffällige Seitenleiste für Windows, die am rechten (oder linken) Bildschirmrand wartet und erst ausfährt, wenn du sie mit der Maus berührst. Im Standard-Betrieb arbeitet sie **komplett eigenständig (standalone)** – ohne Hintergrundverbindungen.
-
-Über den eingebauten **Modul-Store** in den Einstellungen kannst du bei Bedarf offizielle **SchöneBar Erweiterungs-Module** direkt von GitHub nachladen.
-
----
-
-## Installation (Windows `.exe`)
-
-1. Öffne rechts auf dieser Seite den Bereich **Releases** und lade die neueste **`SchöneBar Setup x.x.x.exe`** herunter.
-2. Starte die `.exe`-Datei und folge dem normalen Windows-Installationsassistenten.
-3. Nach dem Start findest du das **SchöneBar-Symbol** unten rechts in der Windows-Symbolleiste (Tray):
-   - **Einfacher Klick:** Seitenleiste ein-/ausblenden
-   - **Doppelklick (oder Rechtsklick → Einstellungen):** Einstellungs-Zentrale öffnen
+1. Klicke oben auf **Latest Version** (oder rechts auf **Releases**) und lade die aktuelle **`SchöneBar Setup x.x.x.exe`** herunter.
+2. Starte die `.exe`-Datei und schließe die Windows-Installation ab.
+3. Nach dem Start erscheint das **SchöneBar-Symbol** in der Windows-Symbolleiste (Tray):
+   * **Einfacher Klick:** Seitenleiste ein-/ausblenden
+   * **Doppelklick (oder Rechtsklick → Einstellungen):** Einstellungs-Zentrale öffnen
+   * **Maus an den Bildschirmrand:** Fährt die Seitenleiste automatisch aus
 
 ---
 
-## Funktionen im Überblick
+## What it can do
 
-### Teil A: Generelle SchöneBar (Core-Produkt)
-* **Eigenständige Schnellstart-Leiste:** Füge über **`+`** (oder komfortabel in den Einstellungen) **Dateien**, **Windows-Ordner**, **Links/URLs**, **Lesezeichen-Gruppen** und **Trennlinien** hinzu.
-* **Neu anordnen:** Sortiere alle Einträge in *Einstellungen → Seitenleiste* per **Drag & Drop** oder Pfeil-Buttons.
-* **Sanftes Aus- & Einfahren:** Wähle Bildschirmseite (Links/Rechts), Breite (`72–120 px`), Glas-Deckkraft (`#006666`), Verzögerungen sowie **Windows-Autostart**.
-* **Modul-Store:** Im Reiter **Module** siehst du alle **installierten** und alle **auf GitHub verfügbaren Module** und kannst sie mit einem Klick installieren, aktualisieren oder entfernen.
+**SchöneBar (Core)** läuft standardmäßig **komplett eigenständig (standalone)** ohne aktive Browser- oder Netzwerkverbindungen:
 
-### Teil B: SchöneBar Erweiterungs-Module
-Erweiterungs-Module sind optionale Zusatzfunktionen, die nicht im Grundprogramm enthalten sind:
-* **[Web-Kommentare & Browser-Bridge](modules-catalog/kommentar-browser-modul/README.md):** Markiere Elemente auf beliebigen Webseiten, speichere Kommentare lokal nach **Arbeit** & **Privat** getrennt und schalte die Browser-Ansicht per DevTools-Protokoll zwischen Desktop, Tablet und Mobil um.
+* **Schnellstart- & Lesezeichen-Leiste (`+`):** Füge **Dateien**, **Windows-Ordner**, **Links/URLs**, **Lesezeichen-Gruppen** und **Trennlinien** hinzu.
+* **Seitenleisten-Editor:** Sortiere alle Einträge in *Einstellungen → Seitenleiste* per **Drag & Drop** oder Pfeil-Buttons und ordne sie Gruppen zu.
+* **Verhalten & Design:** Passe Bildschirmseite (Links/Rechts), Breite (`72–120 px`), `#006666`-Glas-Deckkraft, Auslöse-/Ausblend-Verzögerung und den **Windows-Autostart** frei an.
+* **Integrierter Modul-Store:** Im Reiter **Module** siehst du alle **installierten** und **auf GitHub verfügbaren Module** auf einen Blick und kannst sie direkt nachladen oder entfernen.
 
 ---
 
-## Projektstruktur
+## Extension - Modules
 
-```text
-SchoeneBar/
-├── core/                  # Windows-Hauptanwendung (Electron + NSIS-Installer)
-├── registry/              # Zentraler GitHub-Katalog (modules.json)
-├── modules-catalog/       # Offizielle SchöneBar Erweiterungs-Module
-└── .github/workflows/     # Automatischer Windows-Installer-Build bei Releases
-```
+Erweiterungs-Module sind optionale Zusatzfunktionen, die du direkt in **Einstellungen → Module** von GitHub installieren kannst:
+
+| Modul | Version | Beschreibung | Anleitung |
+| :--- | :---: | :--- | :--- |
+| **Web-Kommentare & Browser-Bridge** | `1.0.0` | Element-Kommentierung auf Webseiten, getrennte **Arbeit/Privat**-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) & Chrome/Vivaldi-Erweiterung | [Modul-README](modules-catalog/kommentar-browser-modul/README.md) |
 
 ---
 
-## Versionen & Updates
+## Copyright and license
 
-SchöneBar nutzt das Standard-Schema **`vHAUPT.NEBEN.BUGFIX`** (z. B. `v1.0.0`).
-In **Einstellungen → Allgemein** kannst du jederzeit prüfen, ob auf GitHub eine neuere Version verfügbar ist.
+Copyright © 2026 **Niklas Schöneberg**.  
+Veröffentlicht unter der **[MIT-Lizenz](LICENSE)**.
