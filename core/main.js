@@ -161,8 +161,7 @@ function applyAutostart(enabled) {
 }
 
 function mapBackgroundMaterial(effect) {
-  if (effect === 'mica') return 'mica';
-  if (effect === 'acrylic') return 'acrylic';
+  if (effect === 'acrylic' || effect === 'glass') return 'acrylic';
   return 'none';
 }
 
@@ -469,7 +468,7 @@ function updateTrayMenu() {
 }
 
 function createTray() {
-  const iconPath = path.join(APP_INSTALL_DIR, 'assets', 'logo.ico');
+  const iconPath = path.join(APP_INSTALL_DIR, 'assets', 'tray-icon.png');
   tray = new Tray(iconPath);
   tray.setToolTip('SchönebergerBar (Klick: Ein/Aus · Doppelklick: Einstellungen)');
   tray.on('click', () => toggleSidebar());
@@ -615,7 +614,7 @@ async function createWindow() {
   const winWidth = config.width || 52;
   const x = config.dockSide === 'left' ? workArea.x : workArea.x + workArea.width - winWidth;
 
-  const winMaterial = config.material === 'mica' ? 'mica' : config.material === 'acrylic' ? 'acrylic' : 'none';
+  const winMaterial = config.material === 'acrylic' || config.material === 'glass' ? 'acrylic' : 'none';
 
   mainWindow = new BrowserWindow({
     x,
@@ -854,7 +853,7 @@ if (!gotLock) {
 
       if (mainWindow && !mainWindow.isDestroyed()) {
         if (partial?.material) {
-          const mat = saved.material === 'mica' ? 'mica' : saved.material === 'acrylic' ? 'acrylic' : 'none';
+          const mat = saved.material === 'acrylic' || saved.material === 'glass' ? 'acrylic' : 'none';
           try {
             mainWindow.setBackgroundMaterial(mat);
           } catch {
