@@ -7,7 +7,6 @@
   let activeComments = [];
   let activeComposerEl = null;
 
-  // Shadow DOM host for completely isolated UI
   const host = document.createElement('div');
   host.id = 'web-annotator-shadow-host';
   const shadow = host.attachShadow({ mode: 'open' });
@@ -234,7 +233,7 @@
         const bySel = document.querySelector(meta.selector);
         if (bySel) return bySel;
       } catch {
-        // ignore invalid selector
+
       }
     }
     if (meta.xpath) {
@@ -242,7 +241,7 @@
         const res = document.evaluate(meta.xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
         if (res.singleNodeValue) return res.singleNodeValue;
       } catch {
-        // ignore
+
       }
     }
     return null;
