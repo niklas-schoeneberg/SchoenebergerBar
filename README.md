@@ -18,7 +18,12 @@
 
 ---
 
-## Inhaltsverzeichnis
+<details>
+<summary><strong>🇩🇪 Deutsch</strong></summary>
+
+<br />
+
+### Inhaltsverzeichnis
 
 - [Quick start](#quick-start)
 - [What it can do](#what-it-can-do)
@@ -27,7 +32,7 @@
 
 ---
 
-## Quick start
+### Quick start
 
 1. Klicke oben auf **Latest Version** (oder rechts auf **Releases**) und lade den aktuellen **`SchönebergerBar-Installer.exe`** herunter.
 2. Starte die `.exe`-Datei und schließe die Windows-Installation ab.
@@ -38,31 +43,72 @@
 
 ---
 
-## What it can do
+### What it can do
 
 **SchönebergerBar (Core)** läuft standardmäßig **komplett eigenständig (standalone)** ohne aktive Browser- oder Netzwerkverbindungen:
 
 * **Schnellstart- & Lesezeichen-Leiste (`+`):** Füge **Dateien**, **Windows-Ordner**, **Links/URLs**, **Lesezeichen-Gruppen** und **Trennlinien** hinzu.
 * **Seitenleisten-Editor:** Sortiere alle Einträge in *Einstellungen → Seitenleiste* per **Drag & Drop** oder Pfeil-Buttons und ordne sie Gruppen zu.
-* **Verhalten & Design:** Passe Bildschirmseite (Links/Rechts), Breite (`72–120 px`), `#006666`-Glas-Deckkraft, Auslöse-/Ausblend-Verzögerung und den **Windows-Autostart** frei an.
-* **Automatische Updates & In-App Updater:** SchönebergerBar prüft beim Start (und jederzeit in *Einstellungen → Allgemein*) auf neue GitHub-Versionen und installiert Updates direkt per Dialog.
-* **Integrierter Plugin-Store:** Im Reiter **Plugins** siehst du alle **installierten** und **auf GitHub verfügbaren Plugins** nach Kategorien und kannst sie direkt nachladen oder entfernen.
-* **Fehler melden & Features wünschen:** Über **Einstellungen → Feedback** (oder direkt über [GitHub Issues](https://github.com/niklas-schoeneberg/SchoenebergerBar/issues/new/choose)) lassen sich Bugs und Funktionswünsche mit automatisch ausgefüllten Systeminfos einreichen.
+* **Individuelles Design & Effekte:** Wähle zwischen **Acryl**, **Windows Mica**, **Transparenz** und **Volltonfarbe** sowie eigener Akzentfarbe, Farbsättigung und Breite.
+* **Übersichtliche Einstellungen:** Nur die nötigsten Optionen direkt im Blick – alle Detail-Einstellungen liegen einklappbar unter **Advanced Settings**.
+* **Automatische Updates & In-App Updater:** Prüft auf neue GitHub-Versionen und installiert Updates direkt per Dialog.
+* **Integrierter Plugin-Store:** Installiere offizielle Erweiterungs-Plugins direkt von GitHub.
+* **Fehler melden & Features wünschen:** Über *Einstellungen → Feedback* oder GitHub Issues.
 
 ---
 
-## Extension - Plugins
+### Extension - Plugins
 
 Alle verfügbaren Plugins und Kategorien findest du im **[Plugin-Marketplace](PLUGIN_MARKETPLACE.md)** – oder direkt in SchönebergerBar unter **Einstellungen → Plugins**:
 
-<details open>
-<summary><strong>🌐 Kategorie: Browser</strong></summary>
+* **Kategorie Browser:** **Web HTML-Tag Commits - SchönebergerBar Addon** (`v1.0.0`) – Element-Kommentierung auf Webseiten, getrennte Arbeit/Privat-Modi, Ansichts-Umschaltung & Browser-Erweiterung ([Plugin-Anleitung](plugins/Browser/web-html-tag-commits/README.md)).
+
+</details>
+
+<details>
+<summary><strong>🇬🇧 English</strong></summary>
 
 <br />
 
-| Plugin | Version | Beschreibung | Anleitung |
-| :--- | :---: | :--- | :--- |
-| **Web HTML-Tag Commits - SchönebergerBar Addon** | `1.0.0` | Element-Kommentierung auf Webseiten, getrennte **Arbeit/Privat**-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) & Browser-Erweiterung | [Plugin-README](plugins/Browser/web-html-tag-commits/README.md) |
+### Table of Contents
+
+- [Quick start](#quick-start-en)
+- [What it can do](#what-it-can-do-en)
+- [Extension - Plugins](#extension---plugins-en)
+- [Copyright and license](#copyright-and-license)
+
+---
+
+### <a id="quick-start-en"></a>Quick start
+
+1. Click **Latest Version** above (or **Releases** on the right) and download **`SchönebergerBar-Installer.exe`**.
+2. Run the `.exe` installer and follow the Windows setup wizard.
+3. After launch, the **SchönebergerBar icon** appears in your Windows system tray:
+   * **Single click:** Show or hide the sidebar
+   * **Double click (or right-click → Settings):** Open Settings
+   * **Move mouse to screen edge:** Automatically slides out the sidebar
+
+---
+
+### <a id="what-it-can-do-en"></a>What it can do
+
+**SchönebergerBar (Core)** runs **100% standalone** by default without any active browser or network connections:
+
+* **Quick-Launch & Bookmarks Bar (`+`):** Add **files**, **Windows folders**, **links/URLs**, **bookmark groups**, and **separators**.
+* **Sidebar Editor:** Reorder all items in *Settings → Sidebar* via **drag & drop** or arrow buttons and assign them to groups.
+* **Custom Design & Effects:** Choose between **Acrylic**, **Windows Mica**, **Transparency**, and **Solid Color**, plus custom accent color, saturation, and width.
+* **Clean Settings Layout:** Shows only essential options upfront, with **Advanced Settings** collapsible at the bottom of every tab.
+* **Automatic Updates & In-App Updater:** Checks for new GitHub releases and installs updates directly via an in-app dialog.
+* **Built-in Plugin Store:** Install official extension plugins directly from GitHub.
+* **Bug Reports & Feature Requests:** Submit feedback directly via *Settings → Feedback* or GitHub Issues.
+
+---
+
+### <a id="extension---plugins-en"></a>Extension - Plugins
+
+Browse all available plugins and categories in the **[Plugin Marketplace](PLUGIN_MARKETPLACE.md)** – or directly inside SchönebergerBar under **Settings → Plugins**:
+
+* **Category Browser:** **Web HTML-Tag Commits - SchönebergerBar Addon** (`v1.0.0`) – Element commenting on websites, separated Work/Private workspaces, responsive viewport switching & browser extension ([Plugin Guide](plugins/Browser/web-html-tag-commits/README.md)).
 
 </details>
 
@@ -71,4 +117,4 @@ Alle verfügbaren Plugins und Kategorien findest du im **[Plugin-Marketplace](PL
 ## Copyright and license
 
 Copyright © 2026 **Niklas Schöneberg**.  
-Veröffentlicht unter der **[MIT-Lizenz](LICENSE)**.
+Published under the **[MIT License](LICENSE)**.
