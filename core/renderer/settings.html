@@ -51,6 +51,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span>Feedback</span>
         </button>
+        <button class="tab-btn" data-tab="info" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span>Info</span>
+        </button>
       </nav>
 
       <main class="tab-content">
@@ -112,14 +116,6 @@
                   <option value="right">Rechts</option>
                   <option value="left">Links</option>
                 </select>
-              </div>
-
-              <div class="setting-card">
-                <div class="setting-info">
-                  <span class="setting-title">SchönebergerBar Version <span id="valAppVersion">1.0.0</span></span>
-                  <span class="setting-desc" id="updateStatusText">GitHub Releases: niklas-schoeneberg/SchoenebergerBar</span>
-                </div>
-                <button class="tool-btn" id="btnCheckUpdates">Updates prüfen</button>
               </div>
             </div>
           </details>
@@ -325,6 +321,36 @@
                   <span class="setting-desc">Alle bereits gemeldeten Bugs und Feature-Wünsche im Browser ansehen.</span>
                 </div>
                 <button class="tool-btn" id="btnOpenIssues" type="button">Alle Issues ansehen</button>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="tab-panel" id="panel-info" hidden>
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">SchönebergerBar Version <span id="valAppVersion">1.1.0</span></span>
+              <span class="setting-desc" id="updateStatusText">GitHub Releases: niklas-schoeneberg/SchoenebergerBar</span>
+            </div>
+            <button class="tool-btn primary" id="btnCheckUpdates">Updates prüfen</button>
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Einstellungsfenster-Deckkraft (<span id="valSettingsOpacity">88</span>%)</span>
+              <span class="setting-desc">Steuert die leichte Transparenz dieses Einstellungsfensters.</span>
+            </div>
+            <input type="range" id="rngSettingsOpacity" min="20" max="98" step="2" value="88">
+          </div>
+
+          <details class="adv-details">
+            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
+            <div class="adv-body">
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Projekt-Repository</span>
+                  <span class="setting-desc">niklas-schoeneberg/SchoenebergerBar (MIT-Lizenz)</span>
+                </div>
               </div>
             </div>
           </details>
