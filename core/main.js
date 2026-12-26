@@ -571,9 +571,14 @@ async function checkForGitHubUpdate(openDialogIfNew = false) {
       tagName: data.tag_name || `v${latest}`
     };
     pendingUpdateInfo = info;
+    if (updateAvailable) {
+      runtimeState.pluginUpdates = [];
+    }
     pushStateToRenderer();
     if (updateAvailable && openDialogIfNew) {
       await openUpdateDialog();
+    } else if (!updateAvailable) {
+      await checkPluginUpdates(openDialogIfNew);
     }
     return info;
   } catch (err) {
@@ -692,9 +697,11 @@ if (!gotLock) {
 
     ipcMain.handle('plugins:get-overview', async () => {
       const overview = await pluginManager.getPluginOverview();
+      const coreUpdatePending = Boolean(pendingUpdateInfo?.kind === 'app' && pendingUpdateInfo?.updateAvailable);
       const enrichedInstalled = await Promise.all(
         overview.installed.map(async (p) => ({
           ...p,
+          updateAvailable: coreUpdatePending ? false : p.updateAvailable,
           enabled: runtimeState.enabledPlugins[p.id] !== false,
           settings: await storage.getPluginSettings(p.id, p.settingsSchema || []),
           status: pluginHost.getPluginStatuses()[p.id] || null
@@ -969,7 +976,6 @@ if (!gotLock) {
 
     setTimeout(() => {
       checkForGitHubUpdate(true);
-      checkPluginUpdates(true);
     }, 2500);
   });
 }

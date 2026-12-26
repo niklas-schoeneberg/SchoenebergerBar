@@ -24,7 +24,10 @@ class PluginManager {
   async fetchGitHubCatalog() {
     const url = `${this.getRawBaseUrl()}/registry/plugins.json?t=${Date.now()}`;
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': 'SchoenebergerBar-App' } });
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' },
+        cache: 'no-store'
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const catalog = await res.json();
       await fs.writeFile(this.cachePath, JSON.stringify(catalog, null, 2), 'utf8');

@@ -179,6 +179,7 @@ function applyState(state) {
     const target = state.pendingSettingsTab;
     state.pendingSettingsTab = '';
     switchToTab(target);
+    return;
   }
 
   const pluginsPanel = document.getElementById('panel-plugins');
