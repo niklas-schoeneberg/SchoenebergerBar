@@ -164,8 +164,39 @@ svg {
 }
 
 .tab-panel[hidden],
-.editor-inline[hidden] {
+.editor-inline[hidden],
+.plugin-picker-box[hidden] {
   display: none;
+}
+
+.plugin-picker-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: rgba(0, 56, 56, 0.56);
+}
+
+.picker-cat-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.picker-plug-title {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.picker-el-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 .setting-card {
