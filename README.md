@@ -46,6 +46,7 @@
 * **Seitenleisten-Editor:** Sortiere alle Einträge in *Einstellungen → Seitenleiste* per **Drag & Drop** oder Pfeil-Buttons und ordne sie Gruppen zu.
 * **Verhalten & Design:** Passe Bildschirmseite (Links/Rechts), Breite (`72–120 px`), `#006666`-Glas-Deckkraft, Auslöse-/Ausblend-Verzögerung und den **Windows-Autostart** frei an.
 * **Integrierter Modul-Store:** Im Reiter **Module** siehst du alle **installierten** und **auf GitHub verfügbaren Module** auf einen Blick und kannst sie direkt nachladen oder entfernen.
+* **Fehler melden & Features wünschen:** Über **Einstellungen → Feedback** (oder direkt über [GitHub Issues](https://github.com/niklas-schoeneberg/SchoeneBar/issues/new/choose)) lassen sich Bugs und Funktionswünsche mit automatisch ausgefüllten Systeminfos einreichen.
 
 ---
 
