@@ -3,7 +3,7 @@
   "name": "Web-Kommentare & Browser-Bridge",
   "version": "1.0.0",
   "author": "Niklas Schöneberg",
-  "description": "Element-Kommentierung auf Webseiten, getrennte Privat/Arbeit-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) sowie die Chrome/Vivaldi-Erweiterung.",
+  "description": "Element-Kommentierung auf Webseiten, getrennte Privat/Arbeit-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) sowie die Browser-Erweiterung.",
   "hasBrowserExtension": true,
   "extensionDir": "chrome-extension"
 }
