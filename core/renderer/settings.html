@@ -40,6 +40,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
           <span>Module</span>
         </button>
+        <button class="tab-btn" data-tab="feedback" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Feedback</span>
+        </button>
       </nav>
 
       <main class="tab-content">
@@ -173,6 +177,40 @@
             <span class="module-source-pill" id="catalogSourcePill">GitHub</span>
           </div>
           <div class="module-list" id="installableModulesList"></div>
+        </section>
+
+        <section class="tab-panel" id="panel-feedback" hidden>
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Art der Meldung</span>
+              <span class="setting-desc">Wähle zwischen Fehlerbericht oder neuem Funktionswunsch.</span>
+            </div>
+            <div class="feedback-type-switch">
+              <button class="tool-btn primary" id="fbTypeBug" type="button">Bug melden</button>
+              <button class="tool-btn" id="fbTypeFeature" type="button">Feature anfragen</button>
+            </div>
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Betroffener Bereich</span>
+              <span class="setting-desc">Hilft bei der direkten Zuordnung auf GitHub.</span>
+            </div>
+            <select id="fbArea" class="ctrl-select">
+              <option value="SchöneBar (Core)">SchöneBar (Core)</option>
+              <option value="Modul: Web-Kommentare & Browser-Bridge">Modul: Web-Kommentare</option>
+              <option value="Installer (.exe)">Installer (.exe)</option>
+            </select>
+          </div>
+
+          <div class="feedback-form-box">
+            <input type="text" id="fbTitle" class="ctrl-input" placeholder="Kurzer Titel (z. B. Seitenleiste reagiert nicht)">
+            <textarea id="fbDesc" class="ctrl-textarea" placeholder="Beschreibe den Fehler oder deine Feature-Idee…"></textarea>
+            <div class="feedback-actions">
+              <button class="tool-btn" id="btnOpenIssues" type="button">Alle Issues ansehen</button>
+              <button class="tool-btn primary" id="btnSubmitFeedback" type="button">Auf GitHub öffnen</button>
+            </div>
+          </div>
         </section>
       </main>
     </div>
