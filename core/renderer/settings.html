@@ -126,16 +126,16 @@
               <option value="acrylic">Acryl</option>
               <option value="glass">Glass</option>
               <option value="transparent">Transparenz</option>
-              <option value="solid">Volltonfarbe</option>
+              <option value="solid">Farbe</option>
             </select>
           </div>
 
           <div class="setting-card" id="opacityCard">
             <div class="setting-info">
-              <span class="setting-title">Seitenleisten-Transparenz (<span id="valOpacity">18</span>%)</span>
-              <span class="setting-desc">Deckkraft der Farbtönung (bei Volltonfarbe deaktiviert).</span>
+              <span class="setting-title">Effekt Stärke (<span id="valOpacity">18</span>%)</span>
+              <span class="setting-desc">Intensität von Unschärfe und Deckkraft (bei Farbe ausgeblendet).</span>
             </div>
-            <input type="range" id="rngOpacity" min="5" max="85" step="1" value="18">
+            <input type="range" id="rngOpacity" min="5" max="100" step="1" value="18">
           </div>
 
           <div class="setting-card">
@@ -146,21 +146,26 @@
             <input type="range" id="rngWidth" min="48" max="110" step="2" value="52">
           </div>
 
-          <div class="setting-card">
-            <div class="setting-info">
-              <span class="setting-title">Eigene Akzentfarbe</span>
-              <span class="setting-desc">Grundfarbe für Seitenleiste und Effekte (<span id="valAccent">#006666</span>).</span>
-            </div>
-            <input type="color" id="clrAccent" value="#006666" class="color-picker">
-          </div>
+          <details class="adv-details">
+            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
+            <div class="adv-body">
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Eigene Akzentfarbe</span>
+                  <span class="setting-desc">Grundfarbe für Seitenleiste und Effekte (<span id="valAccent">#006666</span>).</span>
+                </div>
+                <input type="color" id="clrAccent" value="#006666" class="color-picker">
+              </div>
 
-          <div class="setting-card">
-            <div class="setting-info">
-              <span class="setting-title">Farbsättigung (<span id="valSaturation">165</span>%)</span>
-              <span class="setting-desc">Intensität der Hintergrund-Farbsättigung.</span>
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Farbsättigung (<span id="valSaturation">75</span>%)</span>
+                  <span class="setting-desc">Anteil der ausgewählten Akzentfarbe im Effekt (0% = neutral dunkel).</span>
+                </div>
+                <input type="range" id="rngSaturation" min="0" max="100" step="5" value="75">
+              </div>
             </div>
-            <input type="range" id="rngSaturation" min="0" max="200" step="5" value="165">
-          </div>
+          </details>
         </section>
 
         <section class="tab-panel" id="panel-behavior" hidden>
