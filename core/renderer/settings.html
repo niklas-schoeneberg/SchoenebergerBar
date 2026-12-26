@@ -14,7 +14,7 @@
         <div class="logo-badge">
           <img src="../assets/logo.png" alt="Logo" class="brand-logo">
         </div>
-        <h1>SchöneBar · Einstellungen</h1>
+        <h1>SchönebergerBar · Einstellungen</h1>
       </div>
       <button class="icon-btn" id="btnClose" title="Schließen" aria-label="Schließen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -36,9 +36,9 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           <span>Seitenleiste</span>
         </button>
-        <button class="tab-btn" data-tab="modules" role="tab" aria-selected="false">
+        <button class="tab-btn" data-tab="plugins" role="tab" aria-selected="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          <span>Module</span>
+          <span>Plugins</span>
         </button>
         <button class="tab-btn" data-tab="feedback" role="tab" aria-selected="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -94,8 +94,8 @@
 
           <div class="setting-card">
             <div class="setting-info">
-              <span class="setting-title">SchöneBar Version <span id="valAppVersion">1.0.0</span></span>
-              <span class="setting-desc" id="updateStatusText">GitHub Releases: niklas-schoeneberg/SchoeneBar</span>
+              <span class="setting-title">SchönebergerBar Version <span id="valAppVersion">1.0.0</span></span>
+              <span class="setting-desc" id="updateStatusText">GitHub Releases: niklas-schoeneberg/SchoenebergerBar</span>
             </div>
             <button class="tool-btn" id="btnCheckUpdates">Updates prüfen</button>
           </div>
@@ -165,18 +165,18 @@
           <div class="editor-list" id="editorList"></div>
         </section>
 
-        <section class="tab-panel" id="panel-modules" hidden>
+        <section class="tab-panel" id="panel-plugins" hidden>
           <div class="module-header-bar">
-            <span class="module-section-title">Installierte Module</span>
-            <button class="tool-btn" id="btnRefreshModules" title="Katalog von GitHub neu laden">Katalog ↻</button>
+            <span class="module-section-title">Installierte Plugins</span>
+            <button class="tool-btn" id="btnRefreshPlugins" title="Katalog von GitHub neu laden">Katalog ↻</button>
           </div>
-          <div class="module-list" id="installedModulesList"></div>
+          <div class="module-list" id="installedPluginsList"></div>
 
           <div class="module-header-bar" style="margin-top: 6px;">
-            <span class="module-section-title">Installierbare Module (GitHub)</span>
+            <span class="module-section-title">Installierbare Plugins (GitHub)</span>
             <span class="module-source-pill" id="catalogSourcePill">GitHub</span>
           </div>
-          <div class="module-list" id="installableModulesList"></div>
+          <div class="module-list" id="installablePluginsList"></div>
         </section>
 
         <section class="tab-panel" id="panel-feedback" hidden>
@@ -197,7 +197,7 @@
               <span class="setting-desc">Hilft bei der direkten Zuordnung auf GitHub.</span>
             </div>
             <select id="fbArea" class="ctrl-select">
-              <option value="SchöneBar (Core)">SchöneBar (Core)</option>
+              <option value="SchönebergerBar (Core)">SchönebergerBar (Core)</option>
               <option value="Modul: Web-Kommentare & Browser-Bridge">Modul: Web-Kommentare</option>
               <option value="Installer (.exe)">Installer (.exe)</option>
             </select>
