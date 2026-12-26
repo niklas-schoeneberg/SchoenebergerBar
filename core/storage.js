@@ -36,6 +36,7 @@ class SidebarStorage {
         accentColor: '#006666',
         saturation: 165,
         glassOpacity: 0.18,
+        settingsOpacity: 0.88,
         revealDelayMs: 60,
         hideDelayMs: 220,
         width: 52
@@ -79,6 +80,8 @@ class SidebarStorage {
       const width = Math.min(110, Math.max(48, rawWidth));
       const rawOpacity = Number.isFinite(parsed.glassOpacity) ? parsed.glassOpacity : 0.18;
       const glassOpacity = Math.min(0.85, Math.max(0.05, rawOpacity));
+      const rawSettingsOpacity = Number.isFinite(parsed.settingsOpacity) ? parsed.settingsOpacity : 0.88;
+      const settingsOpacity = Math.min(0.98, Math.max(0.2, rawSettingsOpacity));
       const saturation = Number.isFinite(parsed.saturation)
         ? Math.min(200, Math.max(0, parsed.saturation))
         : 140;
@@ -106,6 +109,7 @@ class SidebarStorage {
         accentColor,
         saturation,
         glassOpacity,
+        settingsOpacity,
         revealDelayMs,
         hideDelayMs,
         width
@@ -126,6 +130,7 @@ class SidebarStorage {
         accentColor: '#006666',
         saturation: 165,
         glassOpacity: 0.18,
+        settingsOpacity: 0.88,
         revealDelayMs: 60,
         hideDelayMs: 220,
         width: 52
