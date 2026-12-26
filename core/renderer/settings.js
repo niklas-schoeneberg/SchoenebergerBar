@@ -9,23 +9,28 @@ const TYPE_LABELS = {
 let currentState = null;
 let inlineMode = null;
 let dragSourceId = null;
+let feedbackType = 'bug';
 
 const el = {
   btnClose: document.getElementById('btnClose'),
   tabButtons: Array.from(document.querySelectorAll('.tab-btn')),
   tabPanels: Array.from(document.querySelectorAll('.tab-panel')),
-
   chkAutostart: document.getElementById('chkAutostart'),
   chkStartMinimized: document.getElementById('chkStartMinimized'),
   selDockSide: document.getElementById('selDockSide'),
-  rngWidth: document.getElementById('rngWidth'),
-  valWidth: document.getElementById('valWidth'),
-  rngOpacity: document.getElementById('rngOpacity'),
-  valOpacity: document.getElementById('valOpacity'),
   valAppVersion: document.getElementById('valAppVersion'),
   updateStatusText: document.getElementById('updateStatusText'),
   btnCheckUpdates: document.getElementById('btnCheckUpdates'),
-
+  selMaterial: document.getElementById('selMaterial'),
+  opacityCard: document.getElementById('opacityCard'),
+  rngOpacity: document.getElementById('rngOpacity'),
+  valOpacity: document.getElementById('valOpacity'),
+  rngWidth: document.getElementById('rngWidth'),
+  valWidth: document.getElementById('valWidth'),
+  clrAccent: document.getElementById('clrAccent'),
+  valAccent: document.getElementById('valAccent'),
+  rngSaturation: document.getElementById('rngSaturation'),
+  valSaturation: document.getElementById('valSaturation'),
   chkAutoReveal: document.getElementById('chkAutoReveal'),
   chkPinnedOpen: document.getElementById('chkPinnedOpen'),
   rngRevealDelay: document.getElementById('rngRevealDelay'),
@@ -33,7 +38,6 @@ const el = {
   rngHideDelay: document.getElementById('rngHideDelay'),
   valHideDelay: document.getElementById('valHideDelay'),
   selCommentTrigger: document.getElementById('selCommentTrigger'),
-
   edAddFile: document.getElementById('edAddFile'),
   edAddFolder: document.getElementById('edAddFolder'),
   edAddLink: document.getElementById('edAddLink'),
@@ -45,7 +49,7 @@ const el = {
   edInlineSave: document.getElementById('edInlineSave'),
   edInlineCancel: document.getElementById('edInlineCancel'),
   editorList: document.getElementById('editorList'),
-
+  btnClearBookmarks: document.getElementById('btnClearBookmarks'),
   btnRefreshPlugins: document.getElementById('btnRefreshPlugins'),
   catalogSourcePill: document.getElementById('catalogSourcePill'),
   installedPluginsList: document.getElementById('installedPluginsList'),
@@ -58,8 +62,6 @@ const el = {
   btnOpenIssues: document.getElementById('btnOpenIssues'),
   btnSubmitFeedback: document.getElementById('btnSubmitFeedback')
 };
-
-let feedbackType = 'bug';
 
 el.tabButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -83,12 +85,25 @@ function applyState(state) {
   el.chkAutostart.checked = Boolean(state.autostart);
   el.chkStartMinimized.checked = state.startMinimized !== false;
   el.selDockSide.value = state.dockSide === 'left' ? 'left' : 'right';
-  el.rngWidth.value = String(state.width || 82);
-  el.valWidth.textContent = String(state.width || 82);
+  if (state.appVersion) el.valAppVersion.textContent = state.appVersion;
+
+  const mat = state.material || 'acrylic';
+  el.selMaterial.value = mat;
+  el.opacityCard.hidden = mat === 'solid';
+
   const pct = Math.round((state.glassOpacity ?? 0.18) * 100);
   el.rngOpacity.value = String(pct);
   el.valOpacity.textContent = String(pct);
-  if (state.appVersion) el.valAppVersion.textContent = state.appVersion;
+
+  el.rngWidth.value = String(state.width || 52);
+  el.valWidth.textContent = String(state.width || 52);
+
+  el.clrAccent.value = state.accentColor || '#006666';
+  el.valAccent.textContent = state.accentColor || '#006666';
+
+  const sat = state.saturation ?? 165;
+  el.rngSaturation.value = String(sat);
+  el.valSaturation.textContent = String(sat);
 
   el.chkAutoReveal.checked = state.autoReveal !== false;
   el.chkPinnedOpen.checked = Boolean(state.pinnedOpen);
@@ -273,7 +288,7 @@ function renderInstallablePlugins(installable) {
       try {
         await window.sidebarAPI.installPlugin(plug.id);
         await loadPluginsOverview();
-      } catch (err) {
+      } catch {
         installBtn.disabled = false;
         installBtn.textContent = 'Fehler – erneut';
       }
@@ -406,18 +421,6 @@ el.chkStartMinimized.addEventListener('change', () => {
 el.selDockSide.addEventListener('change', () => {
   window.sidebarAPI.updateSettings({ dockSide: el.selDockSide.value });
 });
-el.rngWidth.addEventListener('input', () => {
-  el.valWidth.textContent = el.rngWidth.value;
-});
-el.rngWidth.addEventListener('change', () => {
-  window.sidebarAPI.updateSettings({ width: Number(el.rngWidth.value) });
-});
-el.rngOpacity.addEventListener('input', () => {
-  el.valOpacity.textContent = el.rngOpacity.value;
-});
-el.rngOpacity.addEventListener('change', () => {
-  window.sidebarAPI.updateSettings({ glassOpacity: Number(el.rngOpacity.value) / 100 });
-});
 el.btnCheckUpdates.addEventListener('click', async () => {
   el.btnCheckUpdates.disabled = true;
   el.updateStatusText.textContent = 'Prüfe GitHub Releases…';
@@ -428,8 +431,38 @@ el.btnCheckUpdates.addEventListener('click', async () => {
   } else if (res.hasRelease) {
     el.updateStatusText.textContent = `Aktuell (v${res.currentVersion})`;
   } else {
-    el.updateStatusText.textContent = `v${res.currentVersion} · Noch kein GitHub Release veröffentlicht`;
+    el.updateStatusText.textContent = `v${res.currentVersion} · Kein neueres Release gefunden`;
   }
+});
+
+el.selMaterial.addEventListener('change', () => {
+  const mat = el.selMaterial.value;
+  el.opacityCard.hidden = mat === 'solid';
+  window.sidebarAPI.updateSettings({ material: mat });
+});
+el.rngOpacity.addEventListener('input', () => {
+  el.valOpacity.textContent = el.rngOpacity.value;
+});
+el.rngOpacity.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ glassOpacity: Number(el.rngOpacity.value) / 100 });
+});
+el.rngWidth.addEventListener('input', () => {
+  el.valWidth.textContent = el.rngWidth.value;
+});
+el.rngWidth.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ width: Number(el.rngWidth.value) });
+});
+el.clrAccent.addEventListener('input', () => {
+  el.valAccent.textContent = el.clrAccent.value;
+});
+el.clrAccent.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ accentColor: el.clrAccent.value });
+});
+el.rngSaturation.addEventListener('input', () => {
+  el.valSaturation.textContent = el.rngSaturation.value;
+});
+el.rngSaturation.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ saturation: Number(el.rngSaturation.value) });
 });
 
 el.chkAutoReveal.addEventListener('change', () => {
@@ -501,6 +534,9 @@ el.edInlineSave.addEventListener('click', async () => {
 el.edInlineCancel.addEventListener('click', () => {
   el.edInlineForm.hidden = true;
 });
+el.btnClearBookmarks.addEventListener('click', () => {
+  window.sidebarAPI.saveAllBookmarks([]);
+});
 
 el.btnRefreshPlugins.addEventListener('click', loadPluginsOverview);
 
@@ -509,13 +545,11 @@ el.fbTypeBug.addEventListener('click', () => {
   el.fbTypeBug.classList.add('primary');
   el.fbTypeFeature.classList.remove('primary');
 });
-
 el.fbTypeFeature.addEventListener('click', () => {
   feedbackType = 'feature';
   el.fbTypeFeature.classList.add('primary');
   el.fbTypeBug.classList.remove('primary');
 });
-
 el.btnSubmitFeedback.addEventListener('click', async () => {
   await window.sidebarAPI.openFeedback({
     type: feedbackType,
@@ -524,7 +558,6 @@ el.btnSubmitFeedback.addEventListener('click', async () => {
     description: el.fbDesc.value
   });
 });
-
 el.btnOpenIssues.addEventListener('click', () => {
   window.sidebarAPI.openIssuesPage();
 });
