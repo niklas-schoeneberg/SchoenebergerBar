@@ -71,10 +71,11 @@ function renderState(state) {
   rootStyle.setProperty('--accent-rgb', hexToRgb(state.accentColor));
   const mat = state.material || 'acrylic';
   const alpha = mat === 'solid' ? 1 : (typeof state.glassOpacity === 'number' ? state.glassOpacity : 0.18);
-  const blur = mat === 'solid' ? '0px' : mat === 'mica' ? '18px' : '26px';
+  const blur = mat === 'solid' ? '0px' : '28px';
   rootStyle.setProperty('--glass-alpha', String(alpha));
   rootStyle.setProperty('--glass-blur', blur);
   rootStyle.setProperty('--glass-sat', `${state.saturation ?? 165}%`);
+  document.documentElement.dataset.material = mat;
 
   const showComments = Boolean(state.commentModuleEnabled) && state.activeSurface === 'comments';
   el.statusDot.hidden = !Boolean(state.commentModuleEnabled);
