@@ -1,0 +1,10 @@
+{
+  "id": "web-html-tag-commits",
+  "name": "Web HTML-Tag Commits - SchönebergerBar Addon",
+  "category": "Browser",
+  "version": "1.0.0",
+  "author": "Niklas Schöneberg",
+  "description": "Element-Kommentierung auf Webseiten, getrennte Privat/Arbeit-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) sowie die Browser-Erweiterung.",
+  "hasBrowserExtension": true,
+  "extensionDir": "chrome-extension"
+}
