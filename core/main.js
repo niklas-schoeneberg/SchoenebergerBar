@@ -4,7 +4,23 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const Module = require('module');
 const BOOT_DATA_DIR = app.isPackaged ? app.getPath('userData') : __dirname;
+
+function ensureAppNodeModulesPath() {
+  const candidates = [path.join(__dirname, 'node_modules')];
+  if (process.resourcesPath) {
+    candidates.push(path.join(process.resourcesPath, 'app.asar', 'node_modules'));
+    candidates.push(path.join(process.resourcesPath, 'app', 'node_modules'));
+  }
+  for (const p of candidates) {
+    if (fs.existsSync(p) && !Module.globalPaths.includes(p)) {
+      Module.globalPaths.push(p);
+    }
+  }
+}
+
+ensureAppNodeModulesPath();
 
 function tryLoadCoreOverride() {
   if (process.env.SCHOENEBERGERBAR_OVERRIDE_ACTIVE) return false;
@@ -21,16 +37,17 @@ function tryLoadCoreOverride() {
       if ((a[i] || 0) < (b[i] || 0)) break;
     }
     if (newer) {
-      const baseNodeModules = path.join(__dirname, 'node_modules');
-      if (fs.existsSync(baseNodeModules)) {
-        require('module').globalPaths.push(baseNodeModules);
-      }
+      ensureAppNodeModulesPath();
       process.env.SCHOENEBERGERBAR_OVERRIDE_ACTIVE = '1';
       process.env.SCHOENEBERGERBAR_OVERRIDE_VERSION = pkg.version;
       require(overrideMain);
       return true;
     }
-  } catch {
+  } catch (err) {
+    try {
+      fs.writeFileSync(path.join(BOOT_DATA_DIR, 'override-error.log'), String(err?.stack || err), 'utf8');
+    } catch {
+    }
   }
   return false;
 }
@@ -1016,10 +1033,11 @@ if (!gotLock) {
     ipcMain.handle('app:apply-update-and-restart', async () => {
       isQuitting = true;
       try {
+        if (fgWatcher && !fgWatcher.killed) fgWatcher.kill();
         app.releaseSingleInstanceLock();
       } catch {
       }
-      app.relaunch();
+      app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--relaunch') });
       app.exit(0);
       return { ok: true };
     });

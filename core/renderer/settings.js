@@ -10,7 +10,8 @@ const TYPE_LABELS = {
 let currentState = null;
 let inlineMode = null;
 let dragSourceId = null;
-let feedbackType = 'bug';
+let activePluginDetailId = null;
+let lastPluginsOverview = null;
 
 const el = {
   btnClose: document.getElementById('btnClose'),
@@ -55,6 +56,11 @@ const el = {
   editorList: document.getElementById('editorList'),
   btnClearBookmarks: document.getElementById('btnClearBookmarks'),
   btnRefreshPlugins: document.getElementById('btnRefreshPlugins'),
+  pluginsSliderTrack: document.getElementById('pluginsSliderTrack'),
+  btnPluginBack: document.getElementById('btnPluginBack'),
+  pluginDetailTitle: document.getElementById('pluginDetailTitle'),
+  pluginDetailVer: document.getElementById('pluginDetailVer'),
+  pluginDetailBody: document.getElementById('pluginDetailBody'),
   installedPluginsList: document.getElementById('installedPluginsList'),
   installablePluginsList: document.getElementById('installablePluginsList'),
   fbTypeBug: document.getElementById('fbTypeBug'),
@@ -112,7 +118,10 @@ function switchToTab(target) {
   el.tabPanels.forEach((p) => {
     p.hidden = p.id !== `panel-${target}`;
   });
-  if (target === 'plugins') loadPluginsOverview();
+  if (target === 'plugins') {
+    closePluginDetail();
+    loadPluginsOverview();
+  }
 }
 
 el.tabButtons.forEach((btn) => {
@@ -189,8 +198,153 @@ function applyState(state) {
 
 async function loadPluginsOverview() {
   const overview = await window.sidebarAPI.getPluginsOverview();
+  lastPluginsOverview = overview;
   renderInstalledPlugins(overview.installed || []);
   renderInstallablePlugins(overview.installable || []);
+  if (activePluginDetailId) {
+    const activePlug = (overview.installed || []).find((p) => p.id === activePluginDetailId);
+    if (activePlug) {
+      renderPluginDetailContent(activePlug);
+    } else {
+      closePluginDetail();
+    }
+  }
+}
+
+function openPluginDetail(plug) {
+  activePluginDetailId = plug.id;
+  renderPluginDetailContent(plug);
+  if (el.pluginsSliderTrack) {
+    el.pluginsSliderTrack.classList.add('show-detail');
+  }
+}
+
+function closePluginDetail() {
+  activePluginDetailId = null;
+  if (el.pluginsSliderTrack) {
+    el.pluginsSliderTrack.classList.remove('show-detail');
+  }
+}
+
+function renderPluginDetailContent(plug) {
+  if (!el.pluginDetailBody) return;
+  el.pluginDetailTitle.textContent = plug.name || plug.id;
+  el.pluginDetailVer.textContent = `${plug.category || 'Allgemein'} · v${plug.version}`;
+  el.pluginDetailBody.innerHTML = '';
+
+  if (plug.status) {
+    const statusCard = document.createElement('div');
+    statusCard.className = 'setting-card';
+    statusCard.innerHTML = `
+      <div class="setting-info">
+        <span class="setting-title">${escapeHtml(plug.status.label || 'Verbindungsstatus')}</span>
+        <span class="setting-desc">${plug.status.ok ? 'Erweiterung ist aktiv und verbunden.' : 'Warte auf Verbindung der Browser-Erweiterung.'}</span>
+      </div>
+      <span class="status-badge ${plug.status.ok ? 'ok' : ''}">${escapeHtml(plug.status.text || '')}</span>
+    `;
+    el.pluginDetailBody.appendChild(statusCard);
+  }
+
+  if (plug.extensionPath) {
+    const guide = document.createElement('div');
+    guide.className = 'guided-setup-card';
+    guide.innerHTML = `
+      <div class="guided-setup-title">Geführte Installation der Browser-Erweiterung</div>
+      <div class="guided-steps">
+        <div class="guided-step">
+          <span class="guided-step-num">1</span>
+          <div>Öffne in Chrome, Edge oder Vivaldi die Seite <code>chrome://extensions</code> (bzw. <code>vivaldi://extensions</code>) und aktiviere oben rechts den <strong>Entwicklermodus</strong>.</div>
+        </div>
+        <div class="guided-step">
+          <span class="guided-step-num">2</span>
+          <div>Klicke auf <strong>Entpackte Erweiterung laden</strong> und füge diesen Ordner-Pfad ein:</div>
+        </div>
+      </div>
+      <div class="guided-path-box">${escapeHtml(plug.extensionPath)}</div>
+    `;
+
+    const btnRow = document.createElement('div');
+    btnRow.className = 'module-subrow';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'tool-btn primary';
+    copyBtn.textContent = 'Erweiterungs-Pfad kopieren';
+    copyBtn.addEventListener('click', async () => {
+      await window.sidebarAPI.copyText(plug.extensionPath);
+      copyBtn.textContent = 'Kopiert!';
+      setTimeout(() => {
+        copyBtn.textContent = 'Erweiterungs-Pfad kopieren';
+      }, 1500);
+    });
+
+    const openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'tool-btn';
+    openBtn.textContent = 'Ordner öffnen';
+    openBtn.addEventListener('click', () => window.sidebarAPI.openPath(plug.extensionPath));
+
+    btnRow.append(copyBtn, openBtn);
+    guide.appendChild(btnRow);
+
+    const step3 = document.createElement('div');
+    step3.className = 'guided-step';
+    step3.innerHTML = `
+      <span class="guided-step-num">3</span>
+      <div>Sobald die Erweiterung geladen ist, verbindet sie sich automatisch mit SchönebergerBar und der Status oben springt auf <strong>Verbunden</strong>.</div>
+    `;
+    guide.appendChild(step3);
+    el.pluginDetailBody.appendChild(guide);
+  }
+
+  if (Array.isArray(plug.settingsSchema) && plug.settingsSchema.length > 0) {
+    const schemaCard = document.createElement('div');
+    schemaCard.className = 'module-subpanel';
+    plug.settingsSchema.forEach((field) => {
+      const val = plug.settings?.[field.key] ?? field.default;
+      const row = document.createElement('div');
+      row.className = 'module-subrow';
+      const lbl = document.createElement('span');
+      lbl.textContent = field.label || field.key;
+      lbl.title = field.description || '';
+
+      if (field.type === 'select') {
+        const sel = document.createElement('select');
+        sel.className = 'ctrl-select';
+        (field.options || []).forEach((opt) => {
+          const o = document.createElement('option');
+          o.value = opt.value;
+          o.textContent = opt.label;
+          if (val === opt.value) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.addEventListener('change', () => {
+          window.sidebarAPI.savePluginSettings(plug.id, { [field.key]: sel.value });
+        });
+        row.append(lbl, sel);
+      } else if (field.type === 'boolean') {
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = Boolean(val);
+        chk.addEventListener('change', () => {
+          window.sidebarAPI.savePluginSettings(plug.id, { [field.key]: chk.checked });
+        });
+        row.append(lbl, chk);
+      } else {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'ctrl-input';
+        inp.value = String(val || '');
+        inp.placeholder = field.placeholder || '';
+        inp.addEventListener('change', () => {
+          window.sidebarAPI.savePluginSettings(plug.id, { [field.key]: inp.value });
+        });
+        row.append(lbl, inp);
+      }
+      schemaCard.appendChild(row);
+    });
+    el.pluginDetailBody.appendChild(schemaCard);
+  }
 }
 
 function renderInstalledPlugins(installed) {
@@ -253,10 +407,23 @@ function renderInstalledPlugins(installed) {
     });
     actions.appendChild(toggle);
 
+    const hasDetail = plug.status || (Array.isArray(plug.settingsSchema) && plug.settingsSchema.length > 0) || plug.extensionPath;
+    if (hasDetail) {
+      const cfgBtn = document.createElement('button');
+      cfgBtn.type = 'button';
+      cfgBtn.className = 'icon-btn';
+      cfgBtn.title = 'Plugin-Einstellungen öffnen';
+      cfgBtn.setAttribute('aria-label', 'Plugin-Einstellungen');
+      cfgBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+      cfgBtn.addEventListener('click', () => openPluginDetail(plug));
+      actions.appendChild(cfgBtn);
+    }
+
     const delBtn = document.createElement('button');
     delBtn.className = 'tool-btn';
     delBtn.textContent = 'Entfernen';
     delBtn.addEventListener('click', async () => {
+      if (activePluginDetailId === plug.id) closePluginDetail();
       await window.sidebarAPI.uninstallPlugin(plug.id, plug.category || 'Browser');
       await loadPluginsOverview();
     });
@@ -264,96 +431,11 @@ function renderInstalledPlugins(installed) {
 
     top.append(meta, actions);
     card.appendChild(top);
-
-    const hasSub = plug.status || (Array.isArray(plug.settingsSchema) && plug.settingsSchema.length > 0) || plug.extensionPath;
-    if (hasSub) {
-      const sub = document.createElement('div');
-      sub.className = 'module-subpanel';
-
-      if (plug.status) {
-        const statusRow = document.createElement('div');
-        statusRow.className = 'module-subrow';
-        statusRow.innerHTML = `
-          <span>${plug.status.label || 'Status'}:</span>
-          <span class="status-badge ${plug.status.ok ? 'ok' : ''}">${plug.status.text || ''}</span>
-        `;
-        sub.appendChild(statusRow);
-      }
-
-      if (Array.isArray(plug.settingsSchema)) {
-        plug.settingsSchema.forEach((field) => {
-          const val = plug.settings?.[field.key] ?? field.default;
-          const row = document.createElement('div');
-          row.className = 'module-subrow';
-          const lbl = document.createElement('span');
-          lbl.textContent = field.label || field.key;
-          lbl.title = field.description || '';
-
-          if (field.type === 'select') {
-            const sel = document.createElement('select');
-            sel.className = 'ctrl-select';
-            (field.options || []).forEach((opt) => {
-              const o = document.createElement('option');
-              o.value = opt.value;
-              o.textContent = opt.label;
-              if (val === opt.value) o.selected = true;
-              sel.appendChild(o);
-            });
-            sel.addEventListener('change', () => {
-              window.sidebarAPI.savePluginSettings(plug.id, { [field.key]: sel.value });
-            });
-            row.append(lbl, sel);
-          } else if (field.type === 'boolean') {
-            const chk = document.createElement('input');
-            chk.type = 'checkbox';
-            chk.checked = Boolean(val);
-            chk.addEventListener('change', () => {
-              window.sidebarAPI.savePluginSettings(plug.id, { [field.key]: chk.checked });
-            });
-            row.append(lbl, chk);
-          } else {
-            const inp = document.createElement('input');
-            inp.type = 'text';
-            inp.className = 'ctrl-input';
-            inp.value = String(val || '');
-            inp.placeholder = field.placeholder || '';
-            inp.addEventListener('change', () => {
-              window.sidebarAPI.savePluginSettings(plug.id, { [field.key]: inp.value });
-            });
-            row.append(lbl, inp);
-          }
-          sub.appendChild(row);
-        });
-      }
-
-      if (plug.extensionPath) {
-        const extRow = document.createElement('div');
-        extRow.className = 'module-subrow';
-
-        const copyBtn = document.createElement('button');
-        copyBtn.className = 'tool-btn';
-        copyBtn.textContent = 'Erweiterungs-Pfad kopieren';
-        copyBtn.addEventListener('click', async () => {
-          await window.sidebarAPI.copyText(plug.extensionPath);
-          copyBtn.textContent = 'Kopiert!';
-          setTimeout(() => {
-            copyBtn.textContent = 'Erweiterungs-Pfad kopieren';
-          }, 1500);
-        });
-
-        const openBtn = document.createElement('button');
-        openBtn.className = 'tool-btn';
-        openBtn.textContent = 'Ordner öffnen';
-        openBtn.addEventListener('click', () => window.sidebarAPI.openPath(plug.extensionPath));
-
-        extRow.append(copyBtn, openBtn);
-        sub.appendChild(extRow);
-      }
-
-      card.appendChild(sub);
-    }
-
     el.installedPluginsList.appendChild(card);
+
+    if (isFocused && hasDetail) {
+      openPluginDetail(plug);
+    }
   });
 }
 
@@ -704,6 +786,7 @@ el.btnClearBookmarks.addEventListener('click', () => {
 });
 
 el.btnRefreshPlugins.addEventListener('click', loadPluginsOverview);
+if (el.btnPluginBack) el.btnPluginBack.addEventListener('click', closePluginDetail);
 
 el.fbTypeBug.addEventListener('click', () => {
   feedbackType = 'bug';
