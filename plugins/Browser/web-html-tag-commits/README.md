@@ -1,7 +1,7 @@
 # Web HTML-Tag Commits - SchönebergerBar Addon
 
 <details>
-<summary><strong>🇩🇪 Deutsch</strong></summary>
+<summary><strong>DE · Deutsch</strong></summary>
 
 <br />
 
@@ -22,7 +22,7 @@ Dieses **SchönebergerBar Plugin** (Kategorie: **Browser**) ergänzt die Seitenl
 </details>
 
 <details>
-<summary><strong>🇬🇧 English</strong></summary>
+<summary><strong>EN · English</strong></summary>
 
 <br />
 
