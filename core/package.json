@@ -43,7 +43,7 @@
           ]
         }
       ],
-      "icon": "assets/logo.png",
+      "icon": "assets/app-icon-inverted.png",
       "artifactName": "SchönebergerBar-Installer.exe"
     },
     "nsis": {
@@ -52,7 +52,10 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "SchönebergerBar"
+      "shortcutName": "SchönebergerBar",
+      "include": "build/installer.nsh",
+      "installerSidebar": "assets/installer-sidebar.bmp",
+      "uninstallerSidebar": "assets/installer-sidebar.bmp"
     }
   }
 }
