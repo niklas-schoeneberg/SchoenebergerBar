@@ -110,11 +110,13 @@ function switchToRestartState() {
 window.sidebarAPI.getPendingUpdate().then((info) => {
   if (!info) return;
   latestVer = info.latestVersion || '';
-  verSub.textContent = `v${info.currentVersion} → v${info.latestVersion}`;
-  renderReleaseNotes(info.releaseNotes);
-  if (!info.installerUrl) {
-    btnInstallNow.textContent = 'Auf GitHub öffnen';
+  if (info.kind === 'plugin') {
+    headerTitle.textContent = 'Plugin-Update verfügbar';
+    verSub.textContent = `${info.name} · v${info.currentVersion} → v${info.latestVersion}`;
+  } else {
+    verSub.textContent = `v${info.currentVersion} → v${info.latestVersion}`;
   }
+  renderReleaseNotes(info.releaseNotes);
 });
 
 window.sidebarAPI.onUpdateProgress((data) => {
