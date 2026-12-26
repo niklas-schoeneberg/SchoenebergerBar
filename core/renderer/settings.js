@@ -39,7 +39,6 @@ const el = {
   valRevealDelay: document.getElementById('valRevealDelay'),
   rngHideDelay: document.getElementById('rngHideDelay'),
   valHideDelay: document.getElementById('valHideDelay'),
-  selCommentTrigger: document.getElementById('selCommentTrigger'),
   edAddFile: document.getElementById('edAddFile'),
   edAddFolder: document.getElementById('edAddFolder'),
   edAddLink: document.getElementById('edAddLink'),
@@ -120,7 +119,6 @@ function applyState(state) {
   el.valRevealDelay.textContent = String(state.revealDelayMs ?? 60);
   el.rngHideDelay.value = String(state.hideDelayMs ?? 220);
   el.valHideDelay.textContent = String(state.hideDelayMs ?? 220);
-  el.selCommentTrigger.value = state.commentTrigger || 'maximized-browser';
 
   renderEditorList(state.bookmarks || []);
 
@@ -167,7 +165,7 @@ function renderInstalledPlugins(installed) {
     meta.innerHTML = `
       <div class="module-title-row">
         <span class="setting-title">${plug.name}</span>
-        <span class="module-ver">${plug.category || 'Browser'} · v${plug.version}</span>
+        <span class="module-ver">${plug.category || 'Allgemein'} · v${plug.version}</span>
       </div>
       <span class="setting-desc">${plug.description || ''}</span>
     `;
@@ -175,16 +173,15 @@ function renderInstalledPlugins(installed) {
     const actions = document.createElement('div');
     actions.className = 'module-actions';
 
-    if (plug.id === 'web-html-tag-commits') {
-      const toggle = document.createElement('input');
-      toggle.type = 'checkbox';
-      toggle.checked = Boolean(currentState?.commentModuleEnabled);
-      toggle.title = 'Plugin aktivieren / deaktivieren';
-      toggle.addEventListener('change', () => {
-        window.sidebarAPI.togglePluginEnabled(plug.id, toggle.checked);
-      });
-      actions.appendChild(toggle);
-    }
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.checked = plug.enabled !== false;
+    toggle.title = 'Plugin aktivieren / deaktivieren';
+    toggle.addEventListener('change', async () => {
+      await window.sidebarAPI.togglePluginEnabled(plug.id, toggle.checked);
+      await loadPluginsOverview();
+    });
+    actions.appendChild(toggle);
 
     if (plug.updateAvailable) {
       const updBtn = document.createElement('button');
@@ -211,24 +208,66 @@ function renderInstalledPlugins(installed) {
     top.append(meta, actions);
     card.appendChild(top);
 
-    if (plug.id === 'web-html-tag-commits') {
+    const hasSub = plug.status || (Array.isArray(plug.settingsSchema) && plug.settingsSchema.length > 0) || plug.extensionPath;
+    if (hasSub) {
       const sub = document.createElement('div');
       sub.className = 'module-subpanel';
 
-      const statusRow = document.createElement('div');
-      statusRow.className = 'module-subrow';
-      const isEnabled = Boolean(currentState?.commentModuleEnabled);
-      const isConn = Boolean(currentState?.connected);
-      const statusText = !isEnabled
-        ? 'Deaktiviert (Standalone)'
-        : isConn
-        ? `Verbunden (${currentState?.activeTab?.siteFolder || 'Browser'})`
-        : 'Aktiv (:48721) · Warte auf Browser-Erweiterung';
-      statusRow.innerHTML = `
-        <span>Browser-Erweiterung:</span>
-        <span class="status-badge ${isConn ? 'ok' : ''}">${statusText}</span>
-      `;
-      sub.appendChild(statusRow);
+      if (plug.status) {
+        const statusRow = document.createElement('div');
+        statusRow.className = 'module-subrow';
+        statusRow.innerHTML = `
+          <span>${plug.status.label || 'Status'}:</span>
+          <span class="status-badge ${plug.status.ok ? 'ok' : ''}">${plug.status.text || ''}</span>
+        `;
+        sub.appendChild(statusRow);
+      }
+
+      if (Array.isArray(plug.settingsSchema)) {
+        plug.settingsSchema.forEach((field) => {
+          const val = plug.settings?.[field.key] ?? field.default;
+          const row = document.createElement('div');
+          row.className = 'module-subrow';
+          const lbl = document.createElement('span');
+          lbl.textContent = field.label || field.key;
+          lbl.title = field.description || '';
+
+          if (field.type === 'select') {
+            const sel = document.createElement('select');
+            sel.className = 'ctrl-select';
+            (field.options || []).forEach((opt) => {
+              const o = document.createElement('option');
+              o.value = opt.value;
+              o.textContent = opt.label;
+              if (val === opt.value) o.selected = true;
+              sel.appendChild(o);
+            });
+            sel.addEventListener('change', () => {
+              window.sidebarAPI.savePluginSettings(plug.id, { [field.key]: sel.value });
+            });
+            row.append(lbl, sel);
+          } else if (field.type === 'boolean') {
+            const chk = document.createElement('input');
+            chk.type = 'checkbox';
+            chk.checked = Boolean(val);
+            chk.addEventListener('change', () => {
+              window.sidebarAPI.savePluginSettings(plug.id, { [field.key]: chk.checked });
+            });
+            row.append(lbl, chk);
+          } else {
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.className = 'ctrl-input';
+            inp.value = String(val || '');
+            inp.placeholder = field.placeholder || '';
+            inp.addEventListener('change', () => {
+              window.sidebarAPI.savePluginSettings(plug.id, { [field.key]: inp.value });
+            });
+            row.append(lbl, inp);
+          }
+          sub.appendChild(row);
+        });
+      }
 
       if (plug.extensionPath) {
         const extRow = document.createElement('div');
@@ -499,9 +538,6 @@ el.rngHideDelay.addEventListener('input', () => {
 });
 el.rngHideDelay.addEventListener('change', () => {
   window.sidebarAPI.updateSettings({ hideDelayMs: Number(el.rngHideDelay.value) });
-});
-el.selCommentTrigger.addEventListener('change', () => {
-  window.sidebarAPI.updateSettings({ commentTrigger: el.selCommentTrigger.value });
 });
 
 el.edAddFile.addEventListener('click', async () => {

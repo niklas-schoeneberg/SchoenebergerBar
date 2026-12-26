@@ -61,7 +61,7 @@
 
 Alle verfügbaren Plugins und Kategorien findest du im **[Plugin-Marketplace](PLUGIN_MARKETPLACE.md)** – oder direkt in SchönebergerBar unter **Einstellungen → Plugins**:
 
-* **Kategorie Browser:** **Web HTML-Tag Commits - SchönebergerBar Addon** (`v1.0.0`) – Element-Kommentierung auf Webseiten, getrennte Arbeit/Privat-Modi, Ansichts-Umschaltung & Browser-Erweiterung ([Plugin-Anleitung](plugins/Browser/web-html-tag-commits/README.md)).
+* **Kategorie Browser:** **Web HTML-Tag Commits - SchönebergerBar Addon** (`v1.1.0`) – Element-Kommentierung auf Webseiten, getrennte Arbeit/Privat-Modi, Ansichts-Umschaltung & Browser-Erweiterung ([Plugin-Anleitung](plugins/Browser/web-html-tag-commits/README.md)).
 
 </details>
 
@@ -108,7 +108,7 @@ Alle verfügbaren Plugins und Kategorien findest du im **[Plugin-Marketplace](PL
 
 Browse all available plugins and categories in the **[Plugin Marketplace](PLUGIN_MARKETPLACE.md)** – or directly inside SchönebergerBar under **Settings → Plugins**:
 
-* **Category Browser:** **Web HTML-Tag Commits - SchönebergerBar Addon** (`v1.0.0`) – Element commenting on websites, separated Work/Private workspaces, responsive viewport switching & browser extension ([Plugin Guide](plugins/Browser/web-html-tag-commits/README.md)).
+* **Category Browser:** **Web HTML-Tag Commits - SchönebergerBar Addon** (`v1.1.0`) – Element commenting on websites, separated Work/Private workspaces, responsive viewport switching & browser extension ([Plugin Guide](plugins/Browser/web-html-tag-commits/README.md)).
 
 </details>
 
