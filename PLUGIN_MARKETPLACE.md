@@ -1,19 +1,37 @@
 # SchönebergerBar Plugin-Marketplace
 
-Hier findest du alle offiziellen **SchönebergerBar Plugins**, übersichtlich nach Kategorien sortiert.  
-Jedes Plugin lässt sich direkt in SchönebergerBar unter **Einstellungen → Plugins** mit einem Klick von GitHub installieren.
-
----
-
-## Marktplatz-Kategorien
-
-<details open>
-<summary><strong>🌐 Browser (1 Plugin)</strong></summary>
+<details>
+<summary><strong>🇩🇪 Deutsch</strong></summary>
 
 <br />
 
+Hier findest du alle offiziellen **SchönebergerBar Plugins**, übersichtlich nach Kategorien sortiert.  
+Jedes Plugin lässt sich direkt in SchönebergerBar unter **Einstellungen → Plugins** mit einem Klick von GitHub installieren.
+
+### Marktplatz-Kategorien
+
+#### 🌐 Browser (1 Plugin)
+
 | Plugin | Version | Beschreibung | Details |
 | :--- | :---: | :--- | :--- |
-| **Web HTML-Tag Commits - SchönebergerBar Addon** | `1.0.0` | Element-Kommentierung auf Webseiten, getrennte **Arbeit/Privat**-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) & Browser-Erweiterung | [Plugin-Anleitung](plugins/Browser/web-html-tag-commits/README.md) |
+| **Web HTML-Tag Commits - SchönebergerBar Addon** | `1.0.0` | Element-Kommentierung auf Webseiten, getrennte **Arbeit/Privat**-Modi, Ansichts-Umschaltung (Desktop/Tablet/Mobil) & Browser-Erweiterung | [Plugin-Anleitung](plugins/Browser/web-html-tag-commits/README.md) |
+
+</details>
+
+<details>
+<summary><strong>🇬🇧 English</strong></summary>
+
+<br />
+
+Here you can find all official **SchönebergerBar Plugins**, organized by category.  
+Every plugin can be installed directly inside SchönebergerBar under **Settings → Plugins** with a single click from GitHub.
+
+### Marketplace Categories
+
+#### 🌐 Browser (1 Plugin)
+
+| Plugin | Version | Description | Details |
+| :--- | :---: | :--- | :--- |
+| **Web HTML-Tag Commits - SchönebergerBar Addon** | `1.0.0` | Element commenting on web pages, separated **Work/Private** modes, responsive viewport switching (Desktop/Tablet/Mobile) & browser extension | [Plugin Guide](plugins/Browser/web-html-tag-commits/README.md) |
 
 </details>
