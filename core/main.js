@@ -356,12 +356,19 @@ function pushStateToRenderer() {
   if (pluginHost) {
     runtimeState.pluginStatuses = pluginHost.getPluginStatuses();
   }
-  const snapshot = { ...runtimeState };
+  const baseSnapshot = {
+    ...runtimeState,
+    pendingSettingsTab: '',
+    pendingFocusPluginId: ''
+  };
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('state:update', snapshot);
+    mainWindow.webContents.send('state:update', baseSnapshot);
   }
   if (settingsWindow && !settingsWindow.isDestroyed()) {
-    settingsWindow.webContents.send('state:update', snapshot);
+    const settingsSnapshot = { ...runtimeState };
+    runtimeState.pendingSettingsTab = '';
+    runtimeState.pendingFocusPluginId = '';
+    settingsWindow.webContents.send('state:update', settingsSnapshot);
   }
   updateTrayMenu();
 }
@@ -706,8 +713,19 @@ if (!gotLock) {
     startForegroundWatcher();
     createTray();
 
-    ipcMain.handle('app:get-initial-state', async () => {
-      return { ...runtimeState, pluginStatuses: pluginHost.getPluginStatuses() };
+    ipcMain.handle('app:get-initial-state', async (e) => {
+      const isSettings = settingsWindow && !settingsWindow.isDestroyed() && e.sender === settingsWindow.webContents;
+      const snap = {
+        ...runtimeState,
+        pendingSettingsTab: isSettings ? runtimeState.pendingSettingsTab : '',
+        pendingFocusPluginId: isSettings ? runtimeState.pendingFocusPluginId : '',
+        pluginStatuses: pluginHost.getPluginStatuses()
+      };
+      if (isSettings) {
+        runtimeState.pendingSettingsTab = '';
+        runtimeState.pendingFocusPluginId = '';
+      }
+      return snap;
     });
 
     ipcMain.handle('app:open-settings-popup', async (_e, opts) => {

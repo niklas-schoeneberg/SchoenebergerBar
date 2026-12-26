@@ -1,7 +1,7 @@
 {
   "name": "SchoenebergerBar",
   "productName": "SchönebergerBar",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "author": "Niklas Schöneberg",
   "description": "Schlanke, modulare Windows-Seitenleiste im #006666-Glassmorphism-Design mit erweiterbaren GitHub-Modulen.",
   "main": "main.js",
