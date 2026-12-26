@@ -113,14 +113,69 @@ svg {
 .notes-box {
   flex: 1;
   overflow-y: auto;
-  padding: 10px 12px;
-  border-radius: 9px;
+  padding: 12px 14px;
+  border-radius: 10px;
   border: 1px solid var(--border-glass);
   background: rgba(0, 48, 48, 0.52);
+  font-size: 12.5px;
+  line-height: 1.5;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rn-lang {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(0, 102, 102, 0.22);
+  overflow: hidden;
+}
+
+.rn-summary {
+  padding: 7px 10px;
   font-size: 12px;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  word-break: break-word;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(0, 68, 68, 0.35);
+  user-select: none;
+}
+
+.rn-lang-body {
+  padding: 8px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rn-h {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+
+.rn-list {
+  margin-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rn-list li {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.rn-p {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.notes-box code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
 }
 
 .progress-wrap {
