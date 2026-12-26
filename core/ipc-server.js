@@ -60,7 +60,7 @@ class IpcBridgeServer {
       try {
         client.terminate();
       } catch {
-        // ignore
+
       }
     }
     this.clients.clear();
