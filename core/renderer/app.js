@@ -56,11 +56,25 @@ const el = {
   commentsList: document.getElementById('commentsList')
 };
 
+function hexToRgb(hex) {
+  const clean = String(hex || '#006666').replace('#', '');
+  if (clean.length !== 6) return '0, 102, 102';
+  const r = parseInt(clean.slice(0, 2), 16) || 0;
+  const g = parseInt(clean.slice(2, 4), 16) || 0;
+  const b = parseInt(clean.slice(4, 6), 16) || 0;
+  return `${r}, ${g}, ${b}`;
+}
+
 function renderState(state) {
   currentState = state;
-  if (typeof state.glassOpacity === 'number') {
-    document.documentElement.style.setProperty('--glass-alpha', String(state.glassOpacity));
-  }
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--accent-rgb', hexToRgb(state.accentColor));
+  const mat = state.material || 'acrylic';
+  const alpha = mat === 'solid' ? 1 : (typeof state.glassOpacity === 'number' ? state.glassOpacity : 0.18);
+  const blur = mat === 'solid' ? '0px' : mat === 'mica' ? '18px' : '26px';
+  rootStyle.setProperty('--glass-alpha', String(alpha));
+  rootStyle.setProperty('--glass-blur', blur);
+  rootStyle.setProperty('--glass-sat', `${state.saturation ?? 165}%`);
 
   const showComments = Boolean(state.commentModuleEnabled) && state.activeSurface === 'comments';
   el.statusDot.hidden = !Boolean(state.commentModuleEnabled);
