@@ -468,3 +468,43 @@ input[type="range"] {
   gap: 8px;
   font-size: 11.5px;
 }
+
+.feedback-type-switch {
+  display: flex;
+  gap: 6px;
+}
+
+.feedback-form-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-glass);
+  background: var(--glass-card);
+}
+
+.ctrl-textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-glass);
+  background: rgba(0, 48, 48, 0.72);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  resize: vertical;
+  outline: none;
+}
+
+.ctrl-textarea:focus {
+  border-color: #ffffff;
+}
+
+.feedback-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
