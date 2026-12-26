@@ -46,10 +46,10 @@ const el = {
   edInlineCancel: document.getElementById('edInlineCancel'),
   editorList: document.getElementById('editorList'),
 
-  btnRefreshModules: document.getElementById('btnRefreshModules'),
+  btnRefreshPlugins: document.getElementById('btnRefreshPlugins'),
   catalogSourcePill: document.getElementById('catalogSourcePill'),
-  installedModulesList: document.getElementById('installedModulesList'),
-  installableModulesList: document.getElementById('installableModulesList'),
+  installedPluginsList: document.getElementById('installedPluginsList'),
+  installablePluginsList: document.getElementById('installablePluginsList'),
   fbTypeBug: document.getElementById('fbTypeBug'),
   fbTypeFeature: document.getElementById('fbTypeFeature'),
   fbArea: document.getElementById('fbArea'),
@@ -72,7 +72,7 @@ el.tabButtons.forEach((btn) => {
     el.tabPanels.forEach((p) => {
       p.hidden = p.id !== `panel-${target}`;
     });
-    if (target === 'modules') loadModulesOverview();
+    if (target === 'plugins') loadPluginsOverview();
   });
 });
 
@@ -100,15 +100,15 @@ function applyState(state) {
 
   renderEditorList(state.bookmarks || []);
 
-  const modulesPanel = document.getElementById('panel-modules');
-  if (modulesPanel && !modulesPanel.hidden) {
-    loadModulesOverview();
+  const pluginsPanel = document.getElementById('panel-plugins');
+  if (pluginsPanel && !pluginsPanel.hidden) {
+    loadPluginsOverview();
   }
 }
 
-async function loadModulesOverview() {
+async function loadPluginsOverview() {
   el.catalogSourcePill.textContent = 'Lade…';
-  const overview = await window.sidebarAPI.getModulesOverview();
+  const overview = await window.sidebarAPI.getPluginsOverview();
 
   el.catalogSourcePill.textContent =
     overview.source === 'github'
@@ -117,21 +117,21 @@ async function loadModulesOverview() {
       ? 'Zwischenspeicher'
       : 'Offline';
 
-  renderInstalledModules(overview.installed || []);
-  renderInstallableModules(overview.installable || []);
+  renderInstalledPlugins(overview.installed || []);
+  renderInstallablePlugins(overview.installable || []);
 }
 
-function renderInstalledModules(installed) {
-  el.installedModulesList.innerHTML = '';
+function renderInstalledPlugins(installed) {
+  el.installedPluginsList.innerHTML = '';
   if (!installed.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-editor';
-    empty.textContent = 'Keine Module installiert. SchöneBar läuft komplett standalone.';
-    el.installedModulesList.appendChild(empty);
+    empty.textContent = 'Keine Plugins installiert. SchönebergerBar läuft komplett standalone.';
+    el.installedPluginsList.appendChild(empty);
     return;
   }
 
-  installed.forEach((mod) => {
+  installed.forEach((plug) => {
     const card = document.createElement('div');
     card.className = 'module-card';
 
@@ -142,35 +142,35 @@ function renderInstalledModules(installed) {
     meta.className = 'module-card-meta';
     meta.innerHTML = `
       <div class="module-title-row">
-        <span class="setting-title">${mod.name}</span>
-        <span class="module-ver">v${mod.version}</span>
+        <span class="setting-title">${plug.name}</span>
+        <span class="module-ver">${plug.category || 'Browser'} · v${plug.version}</span>
       </div>
-      <span class="setting-desc">${mod.description || ''}</span>
+      <span class="setting-desc">${plug.description || ''}</span>
     `;
 
     const actions = document.createElement('div');
     actions.className = 'module-actions';
 
-    if (mod.id === 'kommentar-browser-modul') {
+    if (plug.id === 'web-html-tag-commits') {
       const toggle = document.createElement('input');
       toggle.type = 'checkbox';
       toggle.checked = Boolean(currentState?.commentModuleEnabled);
-      toggle.title = 'Modul aktivieren / deaktivieren';
+      toggle.title = 'Plugin aktivieren / deaktivieren';
       toggle.addEventListener('change', () => {
-        window.sidebarAPI.toggleModuleEnabled(mod.id, toggle.checked);
+        window.sidebarAPI.togglePluginEnabled(plug.id, toggle.checked);
       });
       actions.appendChild(toggle);
     }
 
-    if (mod.updateAvailable) {
+    if (plug.updateAvailable) {
       const updBtn = document.createElement('button');
       updBtn.className = 'tool-btn primary';
-      updBtn.textContent = `Update v${mod.latestVersion}`;
+      updBtn.textContent = `Update v${plug.latestVersion}`;
       updBtn.addEventListener('click', async () => {
         updBtn.disabled = true;
         updBtn.textContent = 'Lädt…';
-        await window.sidebarAPI.installModule(mod.id);
-        await loadModulesOverview();
+        await window.sidebarAPI.installPlugin(plug.id);
+        await loadPluginsOverview();
       });
       actions.appendChild(updBtn);
     }
@@ -179,15 +179,15 @@ function renderInstalledModules(installed) {
     delBtn.className = 'tool-btn';
     delBtn.textContent = 'Entfernen';
     delBtn.addEventListener('click', async () => {
-      await window.sidebarAPI.uninstallModule(mod.id);
-      await loadModulesOverview();
+      await window.sidebarAPI.uninstallPlugin(plug.id, plug.category || 'Browser');
+      await loadPluginsOverview();
     });
     actions.appendChild(delBtn);
 
     top.append(meta, actions);
     card.appendChild(top);
 
-    if (mod.id === 'kommentar-browser-modul') {
+    if (plug.id === 'web-html-tag-commits') {
       const sub = document.createElement('div');
       sub.className = 'module-subpanel';
 
@@ -199,14 +199,14 @@ function renderInstalledModules(installed) {
         ? 'Deaktiviert (Standalone)'
         : isConn
         ? `Verbunden (${currentState?.activeTab?.siteFolder || 'Browser'})`
-        : 'Aktiv (:48721) · Warte auf Erweiterung';
+        : 'Aktiv (:48721) · Warte auf Browser-Erweiterung';
       statusRow.innerHTML = `
         <span>Browser-Erweiterung:</span>
         <span class="status-badge ${isConn ? 'ok' : ''}">${statusText}</span>
       `;
       sub.appendChild(statusRow);
 
-      if (mod.extensionPath) {
+      if (plug.extensionPath) {
         const extRow = document.createElement('div');
         extRow.className = 'module-subrow';
 
@@ -214,7 +214,7 @@ function renderInstalledModules(installed) {
         copyBtn.className = 'tool-btn';
         copyBtn.textContent = 'Erweiterungs-Pfad kopieren';
         copyBtn.addEventListener('click', async () => {
-          await window.sidebarAPI.copyText(mod.extensionPath);
+          await window.sidebarAPI.copyText(plug.extensionPath);
           copyBtn.textContent = 'Kopiert!';
           setTimeout(() => {
             copyBtn.textContent = 'Erweiterungs-Pfad kopieren';
@@ -224,7 +224,7 @@ function renderInstalledModules(installed) {
         const openBtn = document.createElement('button');
         openBtn.className = 'tool-btn';
         openBtn.textContent = 'Ordner öffnen';
-        openBtn.addEventListener('click', () => window.sidebarAPI.openPath(mod.extensionPath));
+        openBtn.addEventListener('click', () => window.sidebarAPI.openPath(plug.extensionPath));
 
         extRow.append(copyBtn, openBtn);
         sub.appendChild(extRow);
@@ -233,21 +233,21 @@ function renderInstalledModules(installed) {
       card.appendChild(sub);
     }
 
-    el.installedModulesList.appendChild(card);
+    el.installedPluginsList.appendChild(card);
   });
 }
 
-function renderInstallableModules(installable) {
-  el.installableModulesList.innerHTML = '';
+function renderInstallablePlugins(installable) {
+  el.installablePluginsList.innerHTML = '';
   if (!installable.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-editor';
-    empty.textContent = 'Alle verfügbaren GitHub-Module sind bereits installiert.';
-    el.installableModulesList.appendChild(empty);
+    empty.textContent = 'Alle verfügbaren GitHub-Plugins sind bereits installiert.';
+    el.installablePluginsList.appendChild(empty);
     return;
   }
 
-  installable.forEach((mod) => {
+  installable.forEach((plug) => {
     const card = document.createElement('div');
     card.className = 'module-card';
 
@@ -258,10 +258,10 @@ function renderInstallableModules(installable) {
     meta.className = 'module-card-meta';
     meta.innerHTML = `
       <div class="module-title-row">
-        <span class="setting-title">${mod.name}</span>
-        <span class="module-ver">v${mod.version}</span>
+        <span class="setting-title">${plug.name}</span>
+        <span class="module-ver">${plug.category || 'Browser'} · v${plug.version}</span>
       </div>
-      <span class="setting-desc">${mod.description || ''}</span>
+      <span class="setting-desc">${plug.description || ''}</span>
     `;
 
     const installBtn = document.createElement('button');
@@ -271,8 +271,8 @@ function renderInstallableModules(installable) {
       installBtn.disabled = true;
       installBtn.textContent = 'Installiere…';
       try {
-        await window.sidebarAPI.installModule(mod.id);
-        await loadModulesOverview();
+        await window.sidebarAPI.installPlugin(plug.id);
+        await loadPluginsOverview();
       } catch (err) {
         installBtn.disabled = false;
         installBtn.textContent = 'Fehler – erneut';
@@ -281,7 +281,7 @@ function renderInstallableModules(installable) {
 
     top.append(meta, installBtn);
     card.appendChild(top);
-    el.installableModulesList.appendChild(card);
+    el.installablePluginsList.appendChild(card);
   });
 }
 
@@ -421,7 +421,7 @@ el.rngOpacity.addEventListener('change', () => {
 el.btnCheckUpdates.addEventListener('click', async () => {
   el.btnCheckUpdates.disabled = true;
   el.updateStatusText.textContent = 'Prüfe GitHub Releases…';
-  const res = await window.sidebarAPI.checkForUpdates();
+  const res = await window.sidebarAPI.checkForUpdates(true);
   el.btnCheckUpdates.disabled = false;
   if (res.updateAvailable) {
     el.updateStatusText.textContent = `Neue Version v${res.latestVersion} verfügbar!`;
@@ -502,7 +502,7 @@ el.edInlineCancel.addEventListener('click', () => {
   el.edInlineForm.hidden = true;
 });
 
-el.btnRefreshModules.addEventListener('click', loadModulesOverview);
+el.btnRefreshPlugins.addEventListener('click', loadPluginsOverview);
 
 el.fbTypeBug.addEventListener('click', () => {
   feedbackType = 'bug';
