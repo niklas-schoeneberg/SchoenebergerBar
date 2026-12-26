@@ -1,0 +1,56 @@
+{
+  "name": "schoenebar",
+  "productName": "SchöneBar",
+  "version": "1.0.0",
+  "description": "Schlanke, modulare Windows-Seitenleiste im #006666-Glassmorphism-Design mit erweiterbaren GitHub-Modulen.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "de.niklasschoeneberg.schoenebar",
+    "productName": "SchöneBar",
+    "directories": {
+      "output": "../dist"
+    },
+    "files": [
+      "**/*",
+      "!data/**",
+      "!modules/**"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "niklas-schoeneberg",
+        "repo": "SchoeneBar"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/logo.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SchöneBar"
+    }
+  }
+}
