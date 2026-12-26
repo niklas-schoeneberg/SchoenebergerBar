@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, screen, shell, Tray, Menu, dialog, clipboard } = require('electron');
 const { spawn } = require('child_process');
+const os = require('os');
 const path = require('path');
 const { SidebarStorage } = require('./storage');
 const { ModuleManager } = require('./module-manager');
@@ -926,6 +927,36 @@ if (!gotLock) {
       } catch (err) {
         return { hasRelease: false, currentVersion: app.getVersion(), error: err.message };
       }
+    });
+
+    ipcMain.handle('app:open-feedback', async (_e, payload) => {
+      const type = payload?.type === 'feature' ? 'feature' : 'bug';
+      const template = type === 'feature' ? 'feature_request.yml' : 'bug_report.yml';
+      const prefix = type === 'feature' ? '[Feature]: ' : '[Bug]: ';
+      const title = prefix + String(payload?.title || '').trim();
+      const area = String(payload?.area || 'SchöneBar (Core)');
+      const description = String(payload?.description || '').trim();
+      const mods = (runtimeState.installedModules || []).map((m) => `${m.id}@${m.version}`).join(', ') || 'Keine (Standalone)';
+      const versionInfo = `SchöneBar v${app.getVersion()} · Windows ${os.release()} · Module: ${mods}`;
+
+      const params = new URLSearchParams({
+        template,
+        title,
+        area,
+        description
+      });
+      if (type === 'bug') {
+        params.set('version', versionInfo);
+      }
+
+      const url = `https://github.com/niklas-schoeneberg/SchoeneBar/issues/new?${params.toString()}`;
+      await shell.openExternal(url);
+      return url;
+    });
+
+    ipcMain.handle('app:open-issues', async () => {
+      await shell.openExternal('https://github.com/niklas-schoeneberg/SchoeneBar/issues');
+      return true;
     });
 
     ipcMain.handle('app:copy-extension-path', () => {
