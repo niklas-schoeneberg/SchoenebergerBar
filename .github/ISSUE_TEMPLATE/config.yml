@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: SchöneBar Startseite & Anleitung
+    url: https://github.com/niklas-schoeneberg/SchoeneBar#readme
+    about: Übersicht, Installation und Dokumentation zu SchöneBar.
