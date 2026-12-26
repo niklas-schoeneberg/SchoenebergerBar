@@ -19,7 +19,7 @@ const SVG_ICONS = {
 let currentState = null;
 let activeFilter = 'all';
 let editingCommentId = null;
-let inlineMode = null; // 'link' | 'group'
+let inlineMode = null;
 
 const el = {
   statusDot: document.getElementById('statusDot'),
@@ -300,7 +300,6 @@ function renderComments(comments) {
   });
 }
 
-// Bookmarks "+" events
 el.btnAddBookmark.addEventListener('click', () => {
   el.addMenu.hidden = !el.addMenu.hidden;
   el.inlineForm.hidden = true;
@@ -365,7 +364,6 @@ el.inlineCancel.addEventListener('click', () => {
   el.inlineForm.hidden = true;
 });
 
-// Comment module events
 el.modeArbeit.addEventListener('click', () => window.sidebarAPI.setMode('Arbeit'));
 el.modePrivat.addEventListener('click', () => window.sidebarAPI.setMode('Privat'));
 
