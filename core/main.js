@@ -49,11 +49,14 @@ const runtimeState = {
   commentTrigger: 'maximized-browser',
   autostart: false,
   startMinimized: true,
+  material: 'acrylic',
+  accentColor: '#006666',
+  saturation: 165,
   glassOpacity: 0.18,
   revealDelayMs: 60,
   hideDelayMs: 220,
   activeSurface: 'bookmarks',
-  width: 82,
+  width: 52,
   appVersion: app.getVersion(),
   installedModules: [],
   extensionPath: '',
@@ -156,10 +159,24 @@ function applyAutostart(enabled) {
   }
 }
 
+function mapBackgroundMaterial(effect) {
+  if (effect === 'mica') return 'mica';
+  if (effect === 'acrylic') return 'acrylic';
+  return 'none';
+}
+
+function applyVisualEffect(win, effect) {
+  if (!win || win.isDestroyed()) return;
+  try {
+    win.setBackgroundMaterial(mapBackgroundMaterial(effect));
+  } catch {
+  }
+}
+
 function animateSidebar(show) {
   if (!mainWindow || mainWindow.isDestroyed() || isAnimating) return;
   const workArea = getTargetWorkArea();
-  const width = runtimeState.width || 82;
+  const width = runtimeState.width || 52;
   const isLeft = runtimeState.dockSide === 'left';
   const leftEdge = workArea.x;
   const rightEdge = workArea.x + workArea.width;
@@ -307,15 +324,15 @@ async function openSettingsPopup() {
   }
 
   settingsWindow = new BrowserWindow({
-    width: 640,
-    height: 480,
-    minWidth: 560,
-    minHeight: 420,
+    width: 680,
+    height: 520,
+    minWidth: 580,
+    minHeight: 440,
     center: true,
     frame: false,
     transparent: false,
     backgroundColor: '#00000000',
-    backgroundMaterial: 'acrylic',
+    backgroundMaterial: mapBackgroundMaterial(runtimeState.visualEffect),
     alwaysOnTop: true,
     resizable: true,
     hasShadow: true,
@@ -581,6 +598,9 @@ async function createWindow() {
   runtimeState.commentTrigger = config.commentTrigger;
   runtimeState.autostart = config.autostart;
   runtimeState.startMinimized = config.startMinimized;
+  runtimeState.material = config.material;
+  runtimeState.accentColor = config.accentColor;
+  runtimeState.saturation = config.saturation;
   runtimeState.glassOpacity = config.glassOpacity;
   runtimeState.revealDelayMs = config.revealDelayMs;
   runtimeState.hideDelayMs = config.hideDelayMs;
@@ -590,20 +610,22 @@ async function createWindow() {
 
   const display = screen.getPrimaryDisplay();
   const workArea = display.workArea;
-  const winWidth = config.width || 82;
+  const winWidth = config.width || 52;
   const x = config.dockSide === 'left' ? workArea.x : workArea.x + workArea.width - winWidth;
+
+  const winMaterial = config.material === 'mica' ? 'mica' : config.material === 'acrylic' ? 'acrylic' : 'none';
 
   mainWindow = new BrowserWindow({
     x,
     y: workArea.y,
     width: winWidth,
     height: workArea.height,
-    minWidth: 72,
-    maxWidth: 120,
+    minWidth: 48,
+    maxWidth: 110,
     frame: false,
     transparent: false,
     backgroundColor: '#00000000',
-    backgroundMaterial: 'acrylic',
+    backgroundMaterial: winMaterial,
     alwaysOnTop: true,
     skipTaskbar: true,
     resizable: true,
@@ -638,6 +660,10 @@ async function createWindow() {
 
   if (!config.startMinimized || config.pinnedOpen) {
     showSidebar();
+  }
+  if (!config.firstRunDone) {
+    await storage.saveConfig({ firstRunDone: true });
+    await openSettingsPopup();
   }
 }
 
@@ -811,6 +837,9 @@ if (!gotLock) {
       runtimeState.commentTrigger = saved.commentTrigger;
       runtimeState.autostart = saved.autostart;
       runtimeState.startMinimized = saved.startMinimized;
+      runtimeState.material = saved.material;
+      runtimeState.accentColor = saved.accentColor;
+      runtimeState.saturation = saved.saturation;
       runtimeState.glassOpacity = saved.glassOpacity;
       runtimeState.revealDelayMs = saved.revealDelayMs;
       runtimeState.hideDelayMs = saved.hideDelayMs;
@@ -820,10 +849,19 @@ if (!gotLock) {
         applyAutostart(saved.autostart);
       }
 
-      if (mainWindow && !mainWindow.isDestroyed() && (prevDock !== saved.dockSide || prevWidth !== saved.width)) {
-        const workArea = getTargetWorkArea();
-        const x = saved.dockSide === 'left' ? workArea.x : workArea.x + workArea.width - saved.width;
-        mainWindow.setBounds({ x, y: workArea.y, width: saved.width, height: workArea.height });
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (partial?.material) {
+          const mat = saved.material === 'mica' ? 'mica' : saved.material === 'acrylic' ? 'acrylic' : 'none';
+          try {
+            mainWindow.setBackgroundMaterial(mat);
+          } catch {
+          }
+        }
+        if (prevDock !== saved.dockSide || prevWidth !== saved.width) {
+          const workArea = getTargetWorkArea();
+          const x = saved.dockSide === 'left' ? workArea.x : workArea.x + workArea.width - saved.width;
+          mainWindow.setBounds({ x, y: workArea.y, width: saved.width, height: workArea.height });
+        }
       }
 
       if (saved.commentModuleEnabled) {
