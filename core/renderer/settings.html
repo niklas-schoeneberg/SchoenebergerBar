@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Einstellungen</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <div class="settings-shell">
+    <header class="settings-header">
+      <div class="header-left">
+        <div class="logo-badge">
+          <img src="../assets/logo.png" alt="Logo" class="brand-logo">
+        </div>
+        <h1>SchöneBar · Einstellungen</h1>
+      </div>
+      <button class="icon-btn" id="btnClose" title="Schließen" aria-label="Schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </header>
+
+    <div class="settings-layout">
+      <!-- Left Tab Navigation -->
+      <nav class="tab-nav" role="tablist" aria-label="Einstellungs-Kategorien">
+        <button class="tab-btn active" data-tab="general" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Allgemein</span>
+        </button>
+        <button class="tab-btn" data-tab="behavior" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <span>Verhalten</span>
+        </button>
+        <button class="tab-btn" data-tab="sidebar" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <span>Seitenleiste</span>
+        </button>
+        <button class="tab-btn" data-tab="modules" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Module</span>
+        </button>
+      </nav>
+
+      <!-- Tab Panels -->
+      <main class="tab-content">
+        <!-- TAB 1: Allgemein & Autostart -->
+        <section class="tab-panel active" id="panel-general">
+          <label class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Mit Windows starten (Autostart)</span>
+              <span class="setting-desc">Startet die Seitenleisten-App automatisch bei der Windows-Anmeldung.</span>
+            </div>
+            <input type="checkbox" id="chkAutostart">
+          </label>
+
+          <label class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Minimiert im Tray starten</span>
+              <span class="setting-desc">Läuft beim Start still im Hintergrund und fährt erst bei Randberührung aus.</span>
+            </div>
+            <input type="checkbox" id="chkStartMinimized">
+          </label>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Bildschirmseite</span>
+              <span class="setting-desc">Rand, an dem die Seitenleiste andockt und ausfährt.</span>
+            </div>
+            <select id="selDockSide" class="ctrl-select">
+              <option value="right">Rechts</option>
+              <option value="left">Links</option>
+            </select>
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Breite (<span id="valWidth">82</span> px)</span>
+              <span class="setting-desc">Kompakte Breite der ausgefahrenen Leiste.</span>
+            </div>
+            <input type="range" id="rngWidth" min="72" max="120" step="2" value="82">
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Glas-Deckkraft (<span id="valOpacity">18</span>%)</span>
+              <span class="setting-desc">Stärke der #006666-Tönung über dem Hintergrund.</span>
+            </div>
+            <input type="range" id="rngOpacity" min="8" max="60" step="2" value="18">
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">SchöneBar Version <span id="valAppVersion">1.0.0</span></span>
+              <span class="setting-desc" id="updateStatusText">GitHub Releases: niklas-schoeneberg/SchoeneBar</span>
+            </div>
+            <button class="tool-btn" id="btnCheckUpdates">Updates prüfen</button>
+          </div>
+        </section>
+
+        <!-- TAB 2: Verhalten -->
+        <section class="tab-panel" id="panel-behavior" hidden>
+          <label class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Am Bildschirmrand automatisch ausfahren</span>
+              <span class="setting-desc">Fährt die Seitenleiste aus, wenn die Maus den Bildschirmrand erreicht.</span>
+            </div>
+            <input type="checkbox" id="chkAutoReveal">
+          </label>
+
+          <label class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Dauerhaft angeheftet lassen</span>
+              <span class="setting-desc">Verhindert das automatische Einfahren beim Verlassen mit der Maus.</span>
+            </div>
+            <input type="checkbox" id="chkPinnedOpen">
+          </label>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Auslöse-Verzögerung (<span id="valRevealDelay">60</span> ms)</span>
+              <span class="setting-desc">Kurze Pause am Rand gegen versehentliches Ausklappen.</span>
+            </div>
+            <input type="range" id="rngRevealDelay" min="0" max="500" step="20" value="60">
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Ausblend-Verzögerung (<span id="valHideDelay">220</span> ms)</span>
+              <span class="setting-desc">Wartezeit nach Verlassen der Leiste bis zum Einfahren.</span>
+            </div>
+            <input type="range" id="rngHideDelay" min="80" max="800" step="20" value="220">
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Kommentar-Ansicht auslösen</span>
+              <span class="setting-desc">Wann sich statt der Lesezeichen die Kommentar-Leiste öffnet.</span>
+            </div>
+            <select id="selCommentTrigger" class="ctrl-select">
+              <option value="maximized-browser">Maximierter Browser</option>
+              <option value="any-browser">Jeder Browser</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- TAB 3: Seitenleiste einrichten & neu anordnen -->
+        <section class="tab-panel" id="panel-sidebar" hidden>
+          <div class="editor-toolbar">
+            <button class="tool-btn" id="edAddFile" title="Datei hinzufügen">+ Datei</button>
+            <button class="tool-btn" id="edAddFolder" title="Windows-Ordner hinzufügen">+ Ordner</button>
+            <button class="tool-btn" id="edAddLink" title="URL / Link hinzufügen">+ Link</button>
+            <button class="tool-btn" id="edAddGroup" title="Lesezeichen-Gruppe">+ Gruppe</button>
+            <button class="tool-btn" id="edAddSep" title="Trennlinie">+ Trenner</button>
+          </div>
+
+          <div class="editor-inline" id="edInlineForm" hidden>
+            <input type="text" id="edInlineName" class="ctrl-input" placeholder="Bezeichnung">
+            <input type="text" id="edInlineTarget" class="ctrl-input" placeholder="URL oder Pfad">
+            <button class="tool-btn primary" id="edInlineSave">OK</button>
+            <button class="tool-btn" id="edInlineCancel">✕</button>
+          </div>
+
+          <div class="editor-list" id="editorList"></div>
+        </section>
+
+        <!-- TAB 4: Module (Installierte & Installierbare von GitHub) -->
+        <section class="tab-panel" id="panel-modules" hidden>
+          <div class="module-header-bar">
+            <span class="module-section-title">Installierte Module</span>
+            <button class="tool-btn" id="btnRefreshModules" title="Katalog von GitHub neu laden">Katalog ↻</button>
+          </div>
+          <div class="module-list" id="installedModulesList"></div>
+
+          <div class="module-header-bar" style="margin-top: 6px;">
+            <span class="module-section-title">Installierbare Module (GitHub)</span>
+            <span class="module-source-pill" id="catalogSourcePill">GitHub</span>
+          </div>
+          <div class="module-list" id="installableModulesList"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="settings.js"></script>
+</body>
+</html>
