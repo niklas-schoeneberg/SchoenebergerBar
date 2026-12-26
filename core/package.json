@@ -42,7 +42,7 @@
           ]
         }
       ],
-      "icon": "assets/logo.ico",
+      "icon": "assets/logo.png",
       "artifactName": "SchönebergerBar-Installer.exe"
     },
     "nsis": {
