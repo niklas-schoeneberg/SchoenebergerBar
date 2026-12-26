@@ -39,43 +39,24 @@ html, body {
   flex-direction: column;
   height: 100%;
   width: 100%;
-  background: linear-gradient(
-    160deg,
-    rgba(var(--effect-rgb, 0, 102, 102), var(--glass-alpha, 0.26)) 0%,
-    rgba(var(--effect-rgb, 0, 102, 102), calc(var(--glass-alpha, 0.26) + 0.06)) 100%
-  );
-  backdrop-filter: blur(var(--glass-blur, 31.2px)) saturate(var(--glass-sat, 193%));
-  border-left: 1px solid var(--glass-border, var(--border-glass));
+  background-color: var(--shell-bg, rgba(0, 102, 102, 0.40));
+  backdrop-filter: var(--shell-backdrop, blur(38.1px) saturate(198%));
+  border-left: var(--shell-border, 1px solid rgba(255, 255, 255, 0.25));
 }
 
-html[data-material="acrylic"] .sidebar-shell::before {
+.sidebar-shell::before {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: var(--noise-opacity, 0.66);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
+  opacity: var(--noise-opacity, 0);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.12'/%3E%3C/svg%3E");
   z-index: 0;
 }
 
 .sidebar-shell > * {
   position: relative;
   z-index: 1;
-}
-
-html[data-material="glass"] .sidebar-shell {
-  background: linear-gradient(
-    165deg,
-    rgba(var(--effect-rgb, 0, 102, 102), calc(var(--glass-alpha, 0.26) * 0.85)) 0%,
-    rgba(var(--effect-rgb, 0, 102, 102), var(--glass-alpha, 0.26)) 100%
-  );
-  border-left: 1px solid var(--glass-border, rgba(255, 255, 255, 0.28));
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.16);
-}
-
-html[data-material="solid"] .sidebar-shell {
-  background: rgba(var(--effect-rgb, 0, 102, 102), var(--glass-alpha, 0.91));
-  backdrop-filter: none;
 }
 
 svg {

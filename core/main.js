@@ -176,21 +176,12 @@ function getHwndLong(win) {
   return String(buf.readInt32LE(0));
 }
 
-function applyWindowBackdrop(win, effect) {
+function applyWindowBackdrop(win) {
   if (!win || win.isDestroyed()) return;
   if (!fgWatcher || fgWatcher.killed || !fgWatcher.stdin.writable) return;
-  let state = 0;
-  let grad = 0;
-  if (effect === 'acrylic') {
-    state = 4;
-    grad = 0x01000000;
-  } else if (effect === 'glass') {
-    state = 3;
-    grad = 0;
-  }
   const hwndStr = getHwndLong(win);
   if (hwndStr !== '0') {
-    fgWatcher.stdin.write(`b|${hwndStr}|${state}|${grad}\n`);
+    fgWatcher.stdin.write(`b|${hwndStr}|0|0\n`);
   }
 }
 

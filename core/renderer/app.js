@@ -43,47 +43,66 @@ function hexToChannels(hex) {
   ];
 }
 
+function mixRgb(rgb1, rgb2, weight) {
+  return [
+    Math.round(rgb1[0] * (1 - weight) + rgb2[0] * weight),
+    Math.round(rgb1[1] * (1 - weight) + rgb2[1] * weight),
+    Math.round(rgb1[2] * (1 - weight) + rgb2[2] * weight)
+  ];
+}
+
 function renderState(state) {
   currentState = state;
   const rootStyle = document.documentElement.style;
-  const [ar, ag, ab] = hexToChannels(state.accentColor);
+  const accentRgb = hexToChannels(state.accentColor);
+  const baseDarkRgb = [30, 41, 59];
   const accentFactor = Math.min(100, Math.max(0, state.saturation ?? 22)) / 100;
-  const intensity = Math.min(1, Math.max(0, typeof state.glassOpacity === 'number' ? state.glassOpacity : 0.78));
+  const intensityFactor = Math.min(1, Math.max(0, typeof state.glassOpacity === 'number' ? state.glassOpacity : 0.78));
   const mat = state.material || 'acrylic';
 
-  const mr = Math.round(14 * (1 - accentFactor) + ar * accentFactor);
-  const mg = Math.round(18 * (1 - accentFactor) + ag * accentFactor);
-  const mb = Math.round(22 * (1 - accentFactor) + ab * accentFactor);
+  rootStyle.setProperty('--accent-rgb', `${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}`);
+  rootStyle.setProperty('--effect-rgb', `${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}`);
 
-  rootStyle.setProperty('--accent-rgb', `${ar}, ${ag}, ${ab}`);
-  rootStyle.setProperty('--effect-rgb', mat === 'solid' ? `${mr}, ${mg}, ${mb}` : `${ar}, ${ag}, ${ab}`);
-
-  let alpha = +(0.12 + accentFactor * 0.65).toFixed(3);
-  let blur = '0px';
-  let sat = '100%';
+  let bg = '';
+  let backdrop = 'none';
+  let border = '1px solid rgba(255, 255, 255, 0.25)';
   let noiseOpacity = '0';
-  let borderColor = `rgba(255, 255, 255, ${(0.08 + intensity * 0.24).toFixed(3)})`;
+  let alpha = 0.26;
 
   if (mat === 'glass') {
-    blur = `${(intensity * 28).toFixed(1)}px`;
-    sat = `${Math.round(100 + intensity * 80)}%`;
-    borderColor = `rgba(255, 255, 255, ${(0.1 + intensity * 0.28).toFixed(3)})`;
+    const blurPx = (intensityFactor * 28).toFixed(1);
+    const saturate = Math.round(100 + intensityFactor * 80);
+    alpha = +(0.12 + accentFactor * 0.65).toFixed(2);
+    const borderAlpha = (0.15 + intensityFactor * 0.35).toFixed(2);
+    bg = `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, ${alpha})`;
+    backdrop = `blur(${blurPx}px) saturate(${saturate}%)`;
+    border = `1px solid rgba(255, 255, 255, ${borderAlpha})`;
   } else if (mat === 'acrylic') {
-    blur = `${(intensity * 40).toFixed(1)}px`;
-    sat = `${Math.round(115 + intensity * 100)}%`;
-    noiseOpacity = (intensity * 0.85).toFixed(2);
-    borderColor = `rgba(255, 255, 255, ${(0.08 + intensity * 0.22).toFixed(3)})`;
+    const blurPx = (10 + intensityFactor * 36).toFixed(1);
+    const saturate = Math.round(120 + intensityFactor * 100);
+    alpha = +(0.28 + accentFactor * 0.55).toFixed(2);
+    noiseOpacity = (0.15 + intensityFactor * 0.65).toFixed(2);
+    bg = `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, ${alpha})`;
+    backdrop = `blur(${blurPx}px) saturate(${saturate}%)`;
+    border = '1px solid rgba(255, 255, 255, 0.25)';
   } else if (mat === 'solid') {
-    alpha = +(0.60 + intensity * 0.40).toFixed(3);
-  } else if (mat === 'transparent') {
-    alpha = +(0.08 + accentFactor * 0.65 + intensity * 0.15).toFixed(3);
+    const mixed = mixRgb(baseDarkRgb, accentRgb, accentFactor);
+    alpha = +(0.60 + intensityFactor * 0.40).toFixed(2);
+    bg = `rgba(${mixed[0]}, ${mixed[1]}, ${mixed[2]}, ${alpha})`;
+    backdrop = 'none';
+    border = '1px solid rgba(255, 255, 255, 0.15)';
+  } else {
+    alpha = +(0.08 + accentFactor * 0.65).toFixed(2);
+    bg = `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, ${alpha})`;
+    backdrop = 'none';
+    border = '1px solid rgba(255, 255, 255, 0.18)';
   }
 
   rootStyle.setProperty('--glass-alpha', String(alpha));
-  rootStyle.setProperty('--glass-blur', blur);
-  rootStyle.setProperty('--glass-sat', sat);
+  rootStyle.setProperty('--shell-bg', bg);
+  rootStyle.setProperty('--shell-backdrop', backdrop);
+  rootStyle.setProperty('--shell-border', border);
   rootStyle.setProperty('--noise-opacity', noiseOpacity);
-  rootStyle.setProperty('--glass-border', borderColor);
   document.documentElement.dataset.material = mat;
 
   el.btnPin.classList.toggle('active', Boolean(state.pinnedOpen));
