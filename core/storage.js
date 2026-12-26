@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const VALID_MODES = ['Privat', 'Arbeit'];
+const VALID_EFFECTS = ['solid', 'transparent', 'acrylic', 'mica'];
 
 class SidebarStorage {
   constructor(appRootDir) {
@@ -30,10 +31,14 @@ class SidebarStorage {
         commentTrigger: 'maximized-browser',
         autostart: false,
         startMinimized: true,
+        firstRunDone: false,
+        material: 'acrylic',
+        accentColor: '#006666',
+        saturation: 165,
         glassOpacity: 0.18,
         revealDelayMs: 60,
         hideDelayMs: 220,
-        width: 82
+        width: 52
       });
     }
     try {
@@ -56,7 +61,6 @@ class SidebarStorage {
         host = parsed.host || parsed.pathname || 'local-file';
       }
     } catch {
-
     }
     const cleaned = host
       .toLowerCase()
@@ -71,16 +75,21 @@ class SidebarStorage {
     try {
       const raw = await fs.readFile(this.configPath, 'utf8');
       const parsed = JSON.parse(raw);
-      const rawWidth = Number.isFinite(parsed.width) ? parsed.width : 82;
-      const width = rawWidth > 120 ? 82 : Math.min(120, Math.max(72, rawWidth));
+      const rawWidth = Number.isFinite(parsed.width) ? parsed.width : 52;
+      const width = Math.min(110, Math.max(48, rawWidth));
       const rawOpacity = Number.isFinite(parsed.glassOpacity) ? parsed.glassOpacity : 0.18;
-      const glassOpacity = Math.min(0.6, Math.max(0.08, rawOpacity));
+      const glassOpacity = Math.min(0.85, Math.max(0.05, rawOpacity));
+      const saturation = Number.isFinite(parsed.saturation)
+        ? Math.min(200, Math.max(0, parsed.saturation))
+        : 140;
       const revealDelayMs = Number.isFinite(parsed.revealDelayMs)
         ? Math.min(500, Math.max(0, parsed.revealDelayMs))
         : 60;
       const hideDelayMs = Number.isFinite(parsed.hideDelayMs)
         ? Math.min(800, Math.max(80, parsed.hideDelayMs))
         : 220;
+      const material = VALID_EFFECTS.includes(parsed.material) ? parsed.material : 'acrylic';
+      const accentColor = /^#[0-9a-f]{6}$/i.test(parsed.accentColor || '') ? parsed.accentColor : '#006666';
 
       return {
         mode: this.normalizeMode(parsed.mode),
@@ -92,6 +101,10 @@ class SidebarStorage {
         commentTrigger: parsed.commentTrigger === 'any-browser' ? 'any-browser' : 'maximized-browser',
         autostart: Boolean(parsed.autostart),
         startMinimized: parsed.startMinimized !== false,
+        firstRunDone: Boolean(parsed.firstRunDone),
+        material,
+        accentColor,
+        saturation,
         glassOpacity,
         revealDelayMs,
         hideDelayMs,
@@ -108,12 +121,25 @@ class SidebarStorage {
         commentTrigger: 'maximized-browser',
         autostart: false,
         startMinimized: true,
+        firstRunDone: false,
+        material: 'acrylic',
+        accentColor: '#006666',
+        saturation: 165,
         glassOpacity: 0.18,
         revealDelayMs: 60,
         hideDelayMs: 220,
-        width: 82
+        width: 52
       };
     }
+  }
+
+  async saveConfig(partial) {
+    const current = await this.getConfig();
+    const next = { ...current, ...partial };
+    next.mode = this.normalizeMode(next.mode);
+    await fs.mkdir(this.dataDir, { recursive: true });
+    await fs.writeFile(this.configPath, JSON.stringify(next, null, 2), 'utf8');
+    return next;
   }
 
   async getBookmarks() {
@@ -161,15 +187,6 @@ class SidebarStorage {
     const filtered = list.filter((x) => x.id !== id && x.parentId !== id);
     await this.saveBookmarks(filtered);
     return filtered;
-  }
-
-  async saveConfig(partial) {
-    const current = await this.getConfig();
-    const next = { ...current, ...partial };
-    next.mode = this.normalizeMode(next.mode);
-    await fs.mkdir(this.dataDir, { recursive: true });
-    await fs.writeFile(this.configPath, JSON.stringify(next, null, 2), 'utf8');
-    return next;
   }
 
   getSiteDir(mode, siteFolder) {
@@ -275,7 +292,6 @@ class SidebarStorage {
       origin = parsed.origin;
       pathname = parsed.pathname + parsed.search;
     } catch {
-
     }
 
     const now = new Date().toISOString();
