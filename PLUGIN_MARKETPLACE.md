@@ -14,7 +14,7 @@ Jedes Plugin lässt sich direkt in SchönebergerBar unter **Einstellungen → Pl
 
 | Plugin | Version | Beschreibung | Details |
 | :--- | :---: | :--- | :--- |
-| **Web HTML-Tag Commits - SchönebergerBar Addon** | `1.0.0` | Element-Kommentierung auf Webseiten, getrennte **Arbeit/Privat**-Modi, Ansichts-Umschaltung (Desktop/Tablet/Mobil) & Browser-Erweiterung | [Plugin-Anleitung](plugins/Browser/web-html-tag-commits/README.md) |
+| **Web HTML-Tag Commits - SchönebergerBar Addon** | `1.1.0` | Element-Kommentierung auf Webseiten, getrennte **Arbeit/Privat**-Modi, Ansichts-Umschaltung (Desktop/Tablet/Mobil) & Browser-Erweiterung | [Plugin-Anleitung](plugins/Browser/web-html-tag-commits/README.md) |
 
 </details>
 
@@ -32,6 +32,6 @@ Every plugin can be installed directly inside SchönebergerBar under **Settings 
 
 | Plugin | Version | Description | Details |
 | :--- | :---: | :--- | :--- |
-| **Web HTML-Tag Commits - SchönebergerBar Addon** | `1.0.0` | Element commenting on web pages, separated **Work/Private** modes, responsive viewport switching (Desktop/Tablet/Mobile) & browser extension | [Plugin Guide](plugins/Browser/web-html-tag-commits/README.md) |
+| **Web HTML-Tag Commits - SchönebergerBar Addon** | `1.1.0` | Element commenting on web pages, separated **Work/Private** modes, responsive viewport switching (Desktop/Tablet/Mobile) & browser extension | [Plugin Guide](plugins/Browser/web-html-tag-commits/README.md) |
 
 </details>
