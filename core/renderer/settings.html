@@ -74,17 +74,12 @@
             </div>
           </div>
 
-          <details class="adv-details">
-            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
-            <div class="adv-body">
-              <div class="setting-card">
-                <div class="setting-info">
-                  <span class="setting-title">Schnellstart am Bildschirmrand</span>
-                  <span class="setting-desc">Bewege die Maus an den rechten (oder linken) Bildschirmrand, um die Leiste automatisch auszufahren.</span>
-                </div>
-              </div>
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Schnellstart am Bildschirmrand</span>
+              <span class="setting-desc">Bewege die Maus an den rechten (oder linken) Bildschirmrand, um die Leiste automatisch auszufahren.</span>
             </div>
-          </details>
+          </div>
         </section>
 
         <section class="tab-panel" id="panel-general" hidden>
@@ -96,29 +91,24 @@
             <input type="checkbox" id="chkAutostart">
           </label>
 
-          <details class="adv-details">
-            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
-            <div class="adv-body">
-              <label class="setting-card">
-                <div class="setting-info">
-                  <span class="setting-title">Minimiert im Tray starten</span>
-                  <span class="setting-desc">Läuft beim Start still im Hintergrund und fährt erst bei Randberührung aus.</span>
-                </div>
-                <input type="checkbox" id="chkStartMinimized">
-              </label>
-
-              <div class="setting-card">
-                <div class="setting-info">
-                  <span class="setting-title">Bildschirmseite</span>
-                  <span class="setting-desc">Rand, an dem die Seitenleiste andockt und ausfährt.</span>
-                </div>
-                <select id="selDockSide" class="ctrl-select">
-                  <option value="right">Rechts</option>
-                  <option value="left">Links</option>
-                </select>
-              </div>
+          <label class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Minimiert im Tray starten</span>
+              <span class="setting-desc">Läuft beim Start still im Hintergrund und fährt erst bei Randberührung aus.</span>
             </div>
-          </details>
+            <input type="checkbox" id="chkStartMinimized">
+          </label>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Bildschirmseite</span>
+              <span class="setting-desc">Rand, an dem die Seitenleiste andockt und ausfährt.</span>
+            </div>
+            <select id="selDockSide" class="ctrl-select">
+              <option value="right">Rechts</option>
+              <option value="left">Links</option>
+            </select>
+          </div>
         </section>
 
         <section class="tab-panel" id="panel-appearance" hidden>
@@ -151,26 +141,21 @@
             <input type="range" id="rngWidth" min="48" max="110" step="2" value="52">
           </div>
 
-          <details class="adv-details">
-            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
-            <div class="adv-body">
-              <div class="setting-card">
-                <div class="setting-info">
-                  <span class="setting-title">Eigene Akzentfarbe</span>
-                  <span class="setting-desc">Grundfarbe für Seitenleiste und Effekte (<span id="valAccent">#006666</span>).</span>
-                </div>
-                <input type="color" id="clrAccent" value="#006666" class="color-picker">
-              </div>
-
-              <div class="setting-card">
-                <div class="setting-info">
-                  <span class="setting-title">Farbsättigung (<span id="valSaturation">165</span>%)</span>
-                  <span class="setting-desc">Intensität der Hintergrund-Farbsättigung.</span>
-                </div>
-                <input type="range" id="rngSaturation" min="0" max="200" step="5" value="165">
-              </div>
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Eigene Akzentfarbe</span>
+              <span class="setting-desc">Grundfarbe für Seitenleiste und Effekte (<span id="valAccent">#006666</span>).</span>
             </div>
-          </details>
+            <input type="color" id="clrAccent" value="#006666" class="color-picker">
+          </div>
+
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Farbsättigung (<span id="valSaturation">165</span>%)</span>
+              <span class="setting-desc">Intensität der Hintergrund-Farbsättigung.</span>
+            </div>
+            <input type="range" id="rngSaturation" min="0" max="200" step="5" value="165">
+          </div>
         </section>
 
         <section class="tab-panel" id="panel-behavior" hidden>
@@ -219,6 +204,7 @@
             <button class="tool-btn" id="edAddLink" title="URL / Link hinzufügen">+ Link</button>
             <button class="tool-btn" id="edAddGroup" title="Lesezeichen-Gruppe">+ Gruppe</button>
             <button class="tool-btn" id="edAddSep" title="Trennlinie">+ Trenner</button>
+            <button class="tool-btn primary" id="edAddPlugin" title="Plugin-Element in Seitenleiste einbinden">+ Plugin</button>
           </div>
 
           <div class="editor-inline" id="edInlineForm" hidden>
@@ -227,6 +213,8 @@
             <button class="tool-btn primary" id="edInlineSave">OK</button>
             <button class="tool-btn" id="edInlineCancel">✕</button>
           </div>
+
+          <div class="plugin-picker-box" id="edPluginPicker" hidden></div>
 
           <div class="editor-list" id="editorList"></div>
 
@@ -252,21 +240,11 @@
 
           <div class="module-header-bar" style="margin-top: 6px;">
             <span class="module-section-title">Installierbare Plugins (GitHub)</span>
+            <button class="icon-btn" id="btnRefreshPlugins" title="Marketplace aktualisieren" aria-label="Aktualisieren">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            </button>
           </div>
           <div class="module-list" id="installablePluginsList"></div>
-
-          <details class="adv-details">
-            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
-            <div class="adv-body">
-              <div class="setting-card">
-                <div class="setting-info">
-                  <span class="setting-title">GitHub Plugin-Katalog</span>
-                  <span class="setting-desc">Quelle: <span id="catalogSourcePill">GitHub</span></span>
-                </div>
-                <button class="tool-btn" id="btnRefreshPlugins" title="Katalog von GitHub neu laden">Katalog ↻</button>
-              </div>
-            </div>
-          </details>
         </section>
 
         <section class="tab-panel" id="panel-feedback" hidden>
@@ -297,28 +275,16 @@
             <input type="text" id="fbTitle" class="ctrl-input" placeholder="Kurzer Titel (z. B. Seitenleiste reagiert nicht)">
             <textarea id="fbDesc" class="ctrl-textarea" placeholder="Beschreibe den Fehler oder deine Feature-Idee…"></textarea>
             <div class="feedback-actions">
+              <button class="tool-btn" id="btnOpenIssues" type="button">Alle Issues ansehen</button>
               <button class="tool-btn primary" id="btnSubmitFeedback" type="button">Auf GitHub öffnen</button>
             </div>
           </div>
-
-          <details class="adv-details">
-            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
-            <div class="adv-body">
-              <div class="setting-card">
-                <div class="setting-info">
-                  <span class="setting-title">Öffentliche GitHub Issues</span>
-                  <span class="setting-desc">Alle bereits gemeldeten Bugs und Feature-Wünsche im Browser ansehen.</span>
-                </div>
-                <button class="tool-btn" id="btnOpenIssues" type="button">Alle Issues ansehen</button>
-              </div>
-            </div>
-          </details>
         </section>
 
         <section class="tab-panel" id="panel-info" hidden>
           <div class="setting-card">
             <div class="setting-info">
-              <span class="setting-title">SchönebergerBar Version <span id="valAppVersion">1.1.0</span></span>
+              <span class="setting-title">SchönebergerBar Version <span id="valAppVersion">1.3.0</span></span>
               <span class="setting-desc" id="updateStatusText">GitHub Releases: niklas-schoeneberg/SchoenebergerBar</span>
             </div>
             <button class="tool-btn primary" id="btnCheckUpdates">Updates prüfen</button>
@@ -332,17 +298,12 @@
             <input type="range" id="rngSettingsOpacity" min="20" max="98" step="2" value="88">
           </div>
 
-          <details class="adv-details">
-            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
-            <div class="adv-body">
-              <div class="setting-card">
-                <div class="setting-info">
-                  <span class="setting-title">Projekt-Repository</span>
-                  <span class="setting-desc">niklas-schoeneberg/SchoenebergerBar (MIT-Lizenz)</span>
-                </div>
-              </div>
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Projekt-Repository</span>
+              <span class="setting-desc">niklas-schoeneberg/SchoenebergerBar (MIT-Lizenz)</span>
             </div>
-          </details>
+          </div>
         </section>
       </main>
     </div>
