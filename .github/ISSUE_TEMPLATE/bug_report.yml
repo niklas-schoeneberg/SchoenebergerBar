@@ -1,0 +1,30 @@
+name: Fehler melden (Bug Report)
+description: Melde einen Fehler in SchöneBar oder einem Erweiterungs-Modul.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Betroffener Bereich
+      options:
+        - SchöneBar (Core)
+        - "Modul: Web-Kommentare & Browser-Bridge"
+        - Installer (.exe)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: SchöneBar-Version & System
+      description: Wird beim Öffnen aus den Einstellungen automatisch ausgefüllt.
+      placeholder: "z. B. SchöneBar v1.0.0 · Windows 11"
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Was ist passiert?
+      description: Beschreibe den Fehler und wie man ihn nachstellen kann.
+    validations:
+      required: true
