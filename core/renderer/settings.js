@@ -49,8 +49,17 @@ const el = {
   btnRefreshModules: document.getElementById('btnRefreshModules'),
   catalogSourcePill: document.getElementById('catalogSourcePill'),
   installedModulesList: document.getElementById('installedModulesList'),
-  installableModulesList: document.getElementById('installableModulesList')
+  installableModulesList: document.getElementById('installableModulesList'),
+  fbTypeBug: document.getElementById('fbTypeBug'),
+  fbTypeFeature: document.getElementById('fbTypeFeature'),
+  fbArea: document.getElementById('fbArea'),
+  fbTitle: document.getElementById('fbTitle'),
+  fbDesc: document.getElementById('fbDesc'),
+  btnOpenIssues: document.getElementById('btnOpenIssues'),
+  btnSubmitFeedback: document.getElementById('btnSubmitFeedback')
 };
+
+let feedbackType = 'bug';
 
 el.tabButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -494,6 +503,31 @@ el.edInlineCancel.addEventListener('click', () => {
 });
 
 el.btnRefreshModules.addEventListener('click', loadModulesOverview);
+
+el.fbTypeBug.addEventListener('click', () => {
+  feedbackType = 'bug';
+  el.fbTypeBug.classList.add('primary');
+  el.fbTypeFeature.classList.remove('primary');
+});
+
+el.fbTypeFeature.addEventListener('click', () => {
+  feedbackType = 'feature';
+  el.fbTypeFeature.classList.add('primary');
+  el.fbTypeBug.classList.remove('primary');
+});
+
+el.btnSubmitFeedback.addEventListener('click', async () => {
+  await window.sidebarAPI.openFeedback({
+    type: feedbackType,
+    area: el.fbArea.value,
+    title: el.fbTitle.value,
+    description: el.fbDesc.value
+  });
+});
+
+el.btnOpenIssues.addEventListener('click', () => {
+  window.sidebarAPI.openIssuesPage();
+});
 
 el.btnClose.addEventListener('click', () => {
   window.sidebarAPI.closeSettings();
