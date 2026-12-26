@@ -18,7 +18,7 @@ async function ensureContentScript(tabId) {
       await chrome.scripting.insertCSS({ target: { tabId }, files: ['content.css'] });
       await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
     } catch {
-      // Restricted chrome:// or edge:// page
+
     }
   }
 }
@@ -97,7 +97,7 @@ async function applyViewportCDP(tabId, preset) {
     try {
       await chrome.tabs.sendMessage(targetTab, { type: 'REPOSITION_PINS' });
     } catch {
-      // ignore
+
     }
   } catch (err) {
     console.warn('[CDP] Viewport switch error:', err.message);
@@ -111,7 +111,7 @@ async function updatePickerBadge(active) {
       await chrome.action.setBadgeBackgroundColor({ color: '#14b8a6' });
     }
   } catch {
-    // ignore
+
   }
 }
 
@@ -124,7 +124,7 @@ async function setPickerForTab(tabId, active) {
     try {
       await chrome.tabs.sendMessage(tabId, { type: 'SET_PICKER', active: next });
     } catch {
-      // ignore
+
     }
   }
   await sendToSidebar({ type: 'PICKER_STATE_CHANGED', active: next });
@@ -160,7 +160,7 @@ async function handleSidebarMessage(msg) {
             comments: msg.comments || []
           });
         } catch {
-          // ignore
+
         }
       }
       break;
@@ -176,7 +176,7 @@ async function handleSidebarMessage(msg) {
             comment: msg.comment
           });
         } catch {
-          // ignore
+
         }
       }
       break;
