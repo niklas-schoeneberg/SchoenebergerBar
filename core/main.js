@@ -324,7 +324,7 @@ async function openSettingsPopup(tab = '', focusPluginId = '') {
     resizable: true,
     hasShadow: true,
     title: 'SchönebergerBar · Einstellungen',
-    icon: path.join(APP_INSTALL_DIR, 'assets', 'logo.ico'),
+    icon: path.join(APP_INSTALL_DIR, 'assets', 'app-icon-inverted.png'),
     webPreferences: {
       preload: path.join(APP_INSTALL_DIR, 'preload.js'),
       contextIsolation: true,
@@ -459,7 +459,7 @@ async function createWindow() {
     hasShadow: true,
     show: false,
     title: 'SchönebergerBar',
-    icon: path.join(APP_INSTALL_DIR, 'assets', 'logo.ico'),
+    icon: path.join(APP_INSTALL_DIR, 'assets', 'app-icon-inverted.png'),
     webPreferences: {
       preload: path.join(APP_INSTALL_DIR, 'preload.js'),
       contextIsolation: true,
@@ -522,7 +522,7 @@ async function openUpdateDialog() {
     resizable: false,
     hasShadow: true,
     title: 'SchönebergerBar Update',
-    icon: path.join(APP_INSTALL_DIR, 'assets', 'logo.ico'),
+    icon: path.join(APP_INSTALL_DIR, 'assets', 'app-icon-inverted.png'),
     webPreferences: {
       preload: path.join(APP_INSTALL_DIR, 'preload.js'),
       contextIsolation: true,
