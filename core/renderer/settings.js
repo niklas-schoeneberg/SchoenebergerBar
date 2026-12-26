@@ -14,7 +14,7 @@ const el = {
   btnClose: document.getElementById('btnClose'),
   tabButtons: Array.from(document.querySelectorAll('.tab-btn')),
   tabPanels: Array.from(document.querySelectorAll('.tab-panel')),
-  // General
+
   chkAutostart: document.getElementById('chkAutostart'),
   chkStartMinimized: document.getElementById('chkStartMinimized'),
   selDockSide: document.getElementById('selDockSide'),
@@ -25,7 +25,7 @@ const el = {
   valAppVersion: document.getElementById('valAppVersion'),
   updateStatusText: document.getElementById('updateStatusText'),
   btnCheckUpdates: document.getElementById('btnCheckUpdates'),
-  // Behavior
+
   chkAutoReveal: document.getElementById('chkAutoReveal'),
   chkPinnedOpen: document.getElementById('chkPinnedOpen'),
   rngRevealDelay: document.getElementById('rngRevealDelay'),
@@ -33,7 +33,7 @@ const el = {
   rngHideDelay: document.getElementById('rngHideDelay'),
   valHideDelay: document.getElementById('valHideDelay'),
   selCommentTrigger: document.getElementById('selCommentTrigger'),
-  // Sidebar Editor
+
   edAddFile: document.getElementById('edAddFile'),
   edAddFolder: document.getElementById('edAddFolder'),
   edAddLink: document.getElementById('edAddLink'),
@@ -45,7 +45,7 @@ const el = {
   edInlineSave: document.getElementById('edInlineSave'),
   edInlineCancel: document.getElementById('edInlineCancel'),
   editorList: document.getElementById('editorList'),
-  // Modules
+
   btnRefreshModules: document.getElementById('btnRefreshModules'),
   catalogSourcePill: document.getElementById('catalogSourcePill'),
   installedModulesList: document.getElementById('installedModulesList'),
@@ -388,7 +388,6 @@ function renderEditorList(items) {
   });
 }
 
-// General bindings
 el.chkAutostart.addEventListener('change', () => {
   window.sidebarAPI.updateSettings({ autostart: el.chkAutostart.checked });
 });
@@ -424,7 +423,6 @@ el.btnCheckUpdates.addEventListener('click', async () => {
   }
 });
 
-// Behavior bindings
 el.chkAutoReveal.addEventListener('change', () => {
   window.sidebarAPI.updateSettings({ autoReveal: el.chkAutoReveal.checked });
 });
@@ -447,7 +445,6 @@ el.selCommentTrigger.addEventListener('change', () => {
   window.sidebarAPI.updateSettings({ commentTrigger: el.selCommentTrigger.value });
 });
 
-// Sidebar editor bindings
 el.edAddFile.addEventListener('click', async () => {
   const filePath = await window.sidebarAPI.pickFile();
   if (filePath) {
