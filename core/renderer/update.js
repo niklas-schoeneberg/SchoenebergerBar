@@ -1,3 +1,4 @@
+const headerTitle = document.getElementById('headerTitle');
 const verSub = document.getElementById('verSub');
 const notesBox = document.getElementById('notesBox');
 const progressWrap = document.getElementById('progressWrap');
@@ -6,6 +7,9 @@ const progressText = document.getElementById('progressText');
 const btnLater = document.getElementById('btnLater');
 const btnClose = document.getElementById('btnClose');
 const btnInstallNow = document.getElementById('btnInstallNow');
+
+let readyForRestart = false;
+let latestVer = '';
 
 function escapeHtml(str) {
   return String(str || '')
@@ -94,8 +98,18 @@ function renderReleaseNotes(rawNotes) {
   notesBox.innerHTML = out;
 }
 
+function switchToRestartState() {
+  readyForRestart = true;
+  headerTitle.textContent = 'Neustart erforderlich';
+  notesBox.innerHTML = `<p class="rn-p">Das Update auf <strong>v${escapeHtml(latestVer)}</strong> wurde heruntergeladen und ist bereit.<br><br>Klicke auf <strong>Neustart</strong>, um SchönebergerBar im Hintergrund zu aktualisieren und direkt neu zu starten.</p>`;
+  btnInstallNow.disabled = false;
+  btnLater.disabled = false;
+  btnInstallNow.textContent = 'Neustart';
+}
+
 window.sidebarAPI.getPendingUpdate().then((info) => {
   if (!info) return;
+  latestVer = info.latestVersion || '';
   verSub.textContent = `v${info.currentVersion} → v${info.latestVersion}`;
   renderReleaseNotes(info.releaseNotes);
   if (!info.installerUrl) {
@@ -108,15 +122,28 @@ window.sidebarAPI.onUpdateProgress((data) => {
   const pct = Math.max(0, Math.min(100, Math.round(data.percent || 0)));
   progressFill.style.width = `${pct}%`;
   progressText.textContent = data.statusText || `${pct} %`;
+  if (data.readyForRestart) {
+    switchToRestartState();
+  }
 });
 
 btnInstallNow.addEventListener('click', async () => {
+  if (readyForRestart) {
+    btnInstallNow.disabled = true;
+    btnLater.disabled = true;
+    btnInstallNow.textContent = 'Starte neu…';
+    await window.sidebarAPI.applyUpdateAndRestart();
+    return;
+  }
+
   btnInstallNow.disabled = true;
   btnLater.disabled = true;
   btnInstallNow.textContent = 'Wird geladen…';
   progressWrap.hidden = false;
   const res = await window.sidebarAPI.startInAppUpdate();
-  if (!res?.ok) {
+  if (res?.readyForRestart) {
+    switchToRestartState();
+  } else if (!res?.ok) {
     btnInstallNow.disabled = false;
     btnLater.disabled = false;
     btnInstallNow.textContent = 'Erneut versuchen';
