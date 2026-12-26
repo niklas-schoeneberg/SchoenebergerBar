@@ -1,5 +1,5 @@
 name: Neues Feature anfragen
-description: Schlage eine neue Funktion für SchöneBar oder ein neues Erweiterungs-Modul vor.
+description: Schlage eine neue Funktion für SchönebergerBar oder ein neues Erweiterungs-Modul vor.
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -8,7 +8,7 @@ body:
     attributes:
       label: Kategorie
       options:
-        - SchöneBar (Core)
+        - SchönebergerBar (Core)
         - Neues Erweiterungs-Modul
         - Bestehendes Modul
     validations:
