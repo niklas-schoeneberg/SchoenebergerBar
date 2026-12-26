@@ -1,9 +1,10 @@
 const { app, BrowserWindow, ipcMain, screen, shell, Tray, Menu, dialog, clipboard } = require('electron');
 const { spawn } = require('child_process');
+const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { SidebarStorage } = require('./storage');
-const { ModuleManager } = require('./module-manager');
+const { PluginManager } = require('./plugin-manager');
 const { IpcBridgeServer } = require('./ipc-server');
 
 const APP_INSTALL_DIR = __dirname;
@@ -23,10 +24,12 @@ const BROWSER_PROCESSES = new Set([
 let mainWindow = null;
 let explorerWindow = null;
 let settingsWindow = null;
+let updateWindow = null;
 let tray = null;
 let storage = null;
-let moduleManager = null;
+let pluginManager = null;
 let ipcBridge = null;
+let pendingUpdateInfo = null;
 let isQuitting = false;
 let isAnimating = false;
 let isSidebarVisible = false;
@@ -450,7 +453,7 @@ function updateTrayMenu() {
 function createTray() {
   const iconPath = path.join(APP_INSTALL_DIR, 'assets', 'logo.ico');
   tray = new Tray(iconPath);
-  tray.setToolTip('SchöneBar (Klick: Ein/Aus · Doppelklick: Einstellungen)');
+  tray.setToolTip('SchönebergerBar (Klick: Ein/Aus · Doppelklick: Einstellungen)');
   tray.on('click', () => toggleSidebar());
   tray.on('double-click', () => openSettingsPopup());
   updateTrayMenu();
@@ -649,16 +652,16 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     storage = new SidebarStorage(DATA_ROOT_DIR);
     await storage.init();
-    moduleManager = new ModuleManager(DATA_ROOT_DIR);
-    await moduleManager.init();
+    pluginManager = new PluginManager(DATA_ROOT_DIR);
+    await pluginManager.init();
 
-    const installed = await moduleManager.listInstalledModules();
+    const installed = await pluginManager.listInstalledPlugins();
     runtimeState.installedModules = installed;
-    const commentMod = installed.find((m) => m.id === 'kommentar-browser-modul');
-    runtimeState.extensionPath = commentMod?.extensionPath || '';
+    const commentPlug = installed.find((p) => p.id === 'web-html-tag-commits');
+    runtimeState.extensionPath = commentPlug?.extensionPath || '';
 
     const initialConfig = await storage.getConfig();
-    runtimeState.commentModuleEnabled = Boolean(commentMod) && initialConfig.commentModuleEnabled;
+    runtimeState.commentModuleEnabled = Boolean(commentPlug) && initialConfig.commentModuleEnabled;
 
     ipcBridge = new IpcBridgeServer({
       port: 48721,
@@ -842,20 +845,20 @@ if (!gotLock) {
       return runtimeState.bookmarks;
     });
 
-    ipcMain.handle('modules:get-overview', async () => {
-      const overview = await moduleManager.getModuleOverview();
+    ipcMain.handle('plugins:get-overview', async () => {
+      const overview = await pluginManager.getPluginOverview();
       runtimeState.installedModules = overview.installed;
-      const commentMod = overview.installed.find((m) => m.id === 'kommentar-browser-modul');
-      runtimeState.extensionPath = commentMod?.extensionPath || '';
+      const commentPlug = overview.installed.find((p) => p.id === 'web-html-tag-commits');
+      runtimeState.extensionPath = commentPlug?.extensionPath || '';
       return overview;
     });
 
-    ipcMain.handle('modules:install', async (_e, moduleId) => {
-      const installedMod = await moduleManager.installModuleFromGitHub(moduleId);
-      const overview = await moduleManager.getModuleOverview();
+    ipcMain.handle('plugins:install', async (_e, pluginId) => {
+      const installedPlug = await pluginManager.installPluginFromGitHub(pluginId);
+      const overview = await pluginManager.getPluginOverview();
       runtimeState.installedModules = overview.installed;
-      if (moduleId === 'kommentar-browser-modul') {
-        runtimeState.extensionPath = installedMod.extensionPath || '';
+      if (pluginId === 'web-html-tag-commits') {
+        runtimeState.extensionPath = installedPlug.extensionPath || '';
         await storage.saveConfig({ commentModuleEnabled: true });
         runtimeState.commentModuleEnabled = true;
         if (!ipcBridge.wss) ipcBridge.start();
@@ -864,11 +867,11 @@ if (!gotLock) {
       return overview;
     });
 
-    ipcMain.handle('modules:uninstall', async (_e, moduleId) => {
-      await moduleManager.uninstallModule(moduleId);
-      const overview = await moduleManager.getModuleOverview();
+    ipcMain.handle('plugins:uninstall', async (_e, { pluginId, category }) => {
+      await pluginManager.uninstallPlugin(pluginId, category || 'Browser');
+      const overview = await pluginManager.getPluginOverview();
       runtimeState.installedModules = overview.installed;
-      if (moduleId === 'kommentar-browser-modul') {
+      if (pluginId === 'web-html-tag-commits') {
         runtimeState.extensionPath = '';
         await storage.saveConfig({ commentModuleEnabled: false });
         runtimeState.commentModuleEnabled = false;
@@ -881,8 +884,8 @@ if (!gotLock) {
       return overview;
     });
 
-    ipcMain.handle('modules:toggle-enabled', async (_e, { moduleId, enabled }) => {
-      if (moduleId === 'kommentar-browser-modul') {
+    ipcMain.handle('plugins:toggle-enabled', async (_e, { pluginId, enabled }) => {
+      if (pluginId === 'web-html-tag-commits') {
         const next = Boolean(enabled);
         await storage.saveConfig({ commentModuleEnabled: next });
         runtimeState.commentModuleEnabled = next;
@@ -909,35 +912,143 @@ if (!gotLock) {
       return true;
     });
 
-    ipcMain.handle('app:check-updates', async () => {
+    function isNewerVersion(latest, current) {
+      const a = String(latest || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+      const b = String(current || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+      for (let i = 0; i < 3; i++) {
+        if ((a[i] || 0) > (b[i] || 0)) return true;
+        if ((a[i] || 0) < (b[i] || 0)) return false;
+      }
+      return false;
+    }
+
+    async function openUpdateDialog() {
+      if (updateWindow && !updateWindow.isDestroyed()) {
+        updateWindow.focus();
+        return;
+      }
+      updateWindow = new BrowserWindow({
+        width: 480,
+        height: 380,
+        center: true,
+        frame: false,
+        transparent: false,
+        backgroundColor: '#00000000',
+        backgroundMaterial: 'acrylic',
+        alwaysOnTop: true,
+        resizable: false,
+        hasShadow: true,
+        title: 'SchönebergerBar Update',
+        icon: path.join(APP_INSTALL_DIR, 'assets', 'logo.ico'),
+        webPreferences: {
+          preload: path.join(APP_INSTALL_DIR, 'preload.js'),
+          contextIsolation: true,
+          nodeIntegration: false
+        }
+      });
+      updateWindow.on('closed', () => {
+        updateWindow = null;
+      });
+      await updateWindow.loadFile(path.join(APP_INSTALL_DIR, 'renderer', 'update.html'));
+    }
+
+    async function checkForGitHubUpdate(openDialogIfNew = false) {
       try {
-        const res = await fetch('https://api.github.com/repos/niklas-schoeneberg/SchoeneBar/releases/latest', {
-          headers: { 'User-Agent': 'SchoeneBar-App' }
+        const res = await fetch('https://api.github.com/repos/niklas-schoeneberg/SchoenebergerBar/releases/latest', {
+          headers: { 'User-Agent': 'SchoenebergerBar-App' }
         });
         if (!res.ok) return { hasRelease: false, currentVersion: app.getVersion() };
         const data = await res.json();
         const latest = String(data.tag_name || '').replace(/^v/i, '');
-        return {
+        const current = app.getVersion();
+        const updateAvailable = Boolean(latest && isNewerVersion(latest, current));
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const installerAsset = assets.find((a) => /installer\.exe$/i.test(a.name)) || assets.find((a) => /\.exe$/i.test(a.name));
+        const info = {
           hasRelease: Boolean(latest),
           latestVersion: latest,
-          currentVersion: app.getVersion(),
-          updateAvailable: Boolean(latest && latest !== app.getVersion()),
-          releaseUrl: data.html_url || ''
+          currentVersion: current,
+          updateAvailable,
+          releaseNotes: data.body || '',
+          releaseUrl: data.html_url || '',
+          installerUrl: installerAsset?.browser_download_url || '',
+          installerName: installerAsset?.name || 'SchönebergerBar-Installer.exe'
         };
+        pendingUpdateInfo = info;
+        if (updateAvailable && openDialogIfNew) {
+          await openUpdateDialog();
+        }
+        return info;
       } catch (err) {
         return { hasRelease: false, currentVersion: app.getVersion(), error: err.message };
       }
+    }
+
+    ipcMain.handle('app:check-updates', async (_e, showDialog) => {
+      return checkForGitHubUpdate(Boolean(showDialog));
     });
+
+    ipcMain.handle('app:get-pending-update', () => pendingUpdateInfo);
+
+    ipcMain.handle('app:close-update-dialog', () => {
+      if (updateWindow && !updateWindow.isDestroyed()) {
+        updateWindow.close();
+      }
+    });
+
+    ipcMain.handle('app:start-in-app-update', async () => {
+      if (!pendingUpdateInfo) return { ok: false, error: 'Keine Update-Daten' };
+      if (!pendingUpdateInfo.installerUrl) {
+        if (pendingUpdateInfo.releaseUrl) await shell.openExternal(pendingUpdateInfo.releaseUrl);
+        return { ok: true };
+      }
+      try {
+        const res = await fetch(pendingUpdateInfo.installerUrl, {
+          headers: { 'User-Agent': 'SchoenebergerBar-App' }
+        });
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+        const total = Number(res.headers.get('content-length')) || 0;
+        const destPath = path.join(app.getPath('temp'), pendingUpdateInfo.installerName || 'SchönebergerBar-Installer.exe');
+        const ws = fs.createWriteStream(destPath);
+        const reader = res.body.getReader();
+        let loaded = 0;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          ws.write(Buffer.from(value));
+          loaded += value.length;
+          const percent = total ? Math.round((loaded / total) * 100) : 50;
+          if (updateWindow && !updateWindow.isDestroyed()) {
+            updateWindow.webContents.send('update:progress', { percent, statusText: `${percent} %` });
+          }
+        }
+        await new Promise((resolve) => ws.end(resolve));
+        if (updateWindow && !updateWindow.isDestroyed()) {
+          updateWindow.webContents.send('update:progress', { percent: 100, statusText: 'Starte Installer…' });
+        }
+        await shell.openPath(destPath);
+        isQuitting = true;
+        setTimeout(() => app.quit(), 400);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    });
+
+    setTimeout(() => {
+      checkForGitHubUpdate(true);
+    }, 2500);
 
     ipcMain.handle('app:open-feedback', async (_e, payload) => {
       const type = payload?.type === 'feature' ? 'feature' : 'bug';
       const template = type === 'feature' ? 'feature_request.yml' : 'bug_report.yml';
       const prefix = type === 'feature' ? '[Feature]: ' : '[Bug]: ';
       const title = prefix + String(payload?.title || '').trim();
-      const area = String(payload?.area || 'SchöneBar (Core)');
+      const area = String(payload?.area || 'SchönebergerBar (Core)');
       const description = String(payload?.description || '').trim();
       const mods = (runtimeState.installedModules || []).map((m) => `${m.id}@${m.version}`).join(', ') || 'Keine (Standalone)';
-      const versionInfo = `SchöneBar v${app.getVersion()} · Windows ${os.release()} · Module: ${mods}`;
+      const versionInfo = `SchönebergerBar v${app.getVersion()} · Windows ${os.release()} · Module: ${mods}`;
 
       const params = new URLSearchParams({
         template,
@@ -949,13 +1060,13 @@ if (!gotLock) {
         params.set('version', versionInfo);
       }
 
-      const url = `https://github.com/niklas-schoeneberg/SchoeneBar/issues/new?${params.toString()}`;
+      const url = `https://github.com/niklas-schoeneberg/SchoenebergerBar/issues/new?${params.toString()}`;
       await shell.openExternal(url);
       return url;
     });
 
     ipcMain.handle('app:open-issues', async () => {
-      await shell.openExternal('https://github.com/niklas-schoeneberg/SchoeneBar/issues');
+      await shell.openExternal('https://github.com/niklas-schoeneberg/SchoenebergerBar/issues');
       return true;
     });
 
