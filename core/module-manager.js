@@ -64,7 +64,7 @@ class ModuleManager {
             : null
         });
       } catch {
-        // Ignore incomplete folder
+
       }
     }
 
