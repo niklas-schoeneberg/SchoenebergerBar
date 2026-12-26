@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
-  <title>Einstellungen</title>
+  <title>SchönebergerBar · Einstellungen</title>
   <link rel="stylesheet" href="settings.css">
 </head>
 <body>
@@ -22,11 +22,18 @@
     </header>
 
     <div class="settings-layout">
-
       <nav class="tab-nav" role="tablist" aria-label="Einstellungs-Kategorien">
-        <button class="tab-btn active" data-tab="general" role="tab" aria-selected="true">
+        <button class="tab-btn active" data-tab="welcome" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+          <span>Willkommen</span>
+        </button>
+        <button class="tab-btn" data-tab="general" role="tab" aria-selected="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Allgemein</span>
+        </button>
+        <button class="tab-btn" data-tab="appearance" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          <span>Aussehen</span>
         </button>
         <button class="tab-btn" data-tab="behavior" role="tab" aria-selected="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -47,58 +54,127 @@
       </nav>
 
       <main class="tab-content">
+        <section class="tab-panel active" id="panel-welcome">
+          <div class="welcome-hero">
+            <img src="../assets/logo.png" alt="SchönebergerBar Original Logo" class="welcome-logo">
+            <div class="welcome-copy">
+              <h2>Willkommen bei SchönebergerBar</h2>
+              <p>Deine schlanke, modulare Windows-Seitenleiste – im Standard-Betrieb komplett eigenständig für deine wichtigsten Dateien, Ordner, Links und Gruppen.</p>
+            </div>
+          </div>
 
-        <section class="tab-panel active" id="panel-general">
+          <div class="setting-card">
+            <div class="setting-info">
+              <span class="setting-title">Taskleisten- &amp; Symbolleisten-Icon</span>
+              <span class="setting-desc">SchönebergerBar läuft unauffällig im Hintergrund in der Windows-Symbolleiste (unten rechts neben der Uhr).<br><strong>Einfacher Klick:</strong> Seitenleiste ein-/ausblenden · <strong>Doppelklick:</strong> Diese Einstellungen öffnen.</span>
+            </div>
+          </div>
+
+          <details class="adv-details">
+            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
+            <div class="adv-body">
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Schnellstart am Bildschirmrand</span>
+                  <span class="setting-desc">Bewege die Maus an den rechten (oder linken) Bildschirmrand, um die Leiste automatisch auszufahren.</span>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="tab-panel" id="panel-general" hidden>
           <label class="setting-card">
             <div class="setting-info">
               <span class="setting-title">Mit Windows starten (Autostart)</span>
-              <span class="setting-desc">Startet die Seitenleisten-App automatisch bei der Windows-Anmeldung.</span>
+              <span class="setting-desc">Startet SchönebergerBar automatisch bei der Windows-Anmeldung.</span>
             </div>
             <input type="checkbox" id="chkAutostart">
           </label>
 
-          <label class="setting-card">
-            <div class="setting-info">
-              <span class="setting-title">Minimiert im Tray starten</span>
-              <span class="setting-desc">Läuft beim Start still im Hintergrund und fährt erst bei Randberührung aus.</span>
-            </div>
-            <input type="checkbox" id="chkStartMinimized">
-          </label>
+          <details class="adv-details">
+            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
+            <div class="adv-body">
+              <label class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Minimiert im Tray starten</span>
+                  <span class="setting-desc">Läuft beim Start still im Hintergrund und fährt erst bei Randberührung aus.</span>
+                </div>
+                <input type="checkbox" id="chkStartMinimized">
+              </label>
 
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Bildschirmseite</span>
+                  <span class="setting-desc">Rand, an dem die Seitenleiste andockt und ausfährt.</span>
+                </div>
+                <select id="selDockSide" class="ctrl-select">
+                  <option value="right">Rechts</option>
+                  <option value="left">Links</option>
+                </select>
+              </div>
+
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">SchönebergerBar Version <span id="valAppVersion">1.0.0</span></span>
+                  <span class="setting-desc" id="updateStatusText">GitHub Releases: niklas-schoeneberg/SchoenebergerBar</span>
+                </div>
+                <button class="tool-btn" id="btnCheckUpdates">Updates prüfen</button>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="tab-panel" id="panel-appearance" hidden>
           <div class="setting-card">
             <div class="setting-info">
-              <span class="setting-title">Bildschirmseite</span>
-              <span class="setting-desc">Rand, an dem die Seitenleiste andockt und ausfährt.</span>
+              <span class="setting-title">Effekt</span>
+              <span class="setting-desc">Oberflächen-Material der Seitenleiste.</span>
             </div>
-            <select id="selDockSide" class="ctrl-select">
-              <option value="right">Rechts</option>
-              <option value="left">Links</option>
+            <select id="selMaterial" class="ctrl-select">
+              <option value="acrylic">Acryl</option>
+              <option value="mica">Windows Mica</option>
+              <option value="transparent">Transparenz</option>
+              <option value="solid">Volltonfarbe</option>
             </select>
           </div>
 
-          <div class="setting-card">
+          <div class="setting-card" id="opacityCard">
             <div class="setting-info">
-              <span class="setting-title">Breite (<span id="valWidth">82</span> px)</span>
-              <span class="setting-desc">Kompakte Breite der ausgefahrenen Leiste.</span>
+              <span class="setting-title">Seitenleisten-Transparenz (<span id="valOpacity">18</span>%)</span>
+              <span class="setting-desc">Deckkraft der Farbtönung (bei Volltonfarbe deaktiviert).</span>
             </div>
-            <input type="range" id="rngWidth" min="72" max="120" step="2" value="82">
+            <input type="range" id="rngOpacity" min="5" max="85" step="1" value="18">
           </div>
 
           <div class="setting-card">
             <div class="setting-info">
-              <span class="setting-title">Glas-Deckkraft (<span id="valOpacity">18</span>%)</span>
-              <span class="setting-desc">Stärke der #006666-Tönung über dem Hintergrund.</span>
+              <span class="setting-title">Breite (<span id="valWidth">52</span> px)</span>
+              <span class="setting-desc">Standardmäßig auf die schmalste Option (52 px) eingestellt.</span>
             </div>
-            <input type="range" id="rngOpacity" min="8" max="60" step="2" value="18">
+            <input type="range" id="rngWidth" min="48" max="110" step="2" value="52">
           </div>
 
-          <div class="setting-card">
-            <div class="setting-info">
-              <span class="setting-title">SchönebergerBar Version <span id="valAppVersion">1.0.0</span></span>
-              <span class="setting-desc" id="updateStatusText">GitHub Releases: niklas-schoeneberg/SchoenebergerBar</span>
+          <details class="adv-details">
+            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
+            <div class="adv-body">
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Eigene Akzentfarbe</span>
+                  <span class="setting-desc">Grundfarbe für Seitenleiste und Effekte (<span id="valAccent">#006666</span>).</span>
+                </div>
+                <input type="color" id="clrAccent" value="#006666" class="color-picker">
+              </div>
+
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Farbsättigung (<span id="valSaturation">165</span>%)</span>
+                  <span class="setting-desc">Intensität der Hintergrund-Farbsättigung.</span>
+                </div>
+                <input type="range" id="rngSaturation" min="0" max="200" step="5" value="165">
+              </div>
             </div>
-            <button class="tool-btn" id="btnCheckUpdates">Updates prüfen</button>
-          </div>
+          </details>
         </section>
 
         <section class="tab-panel" id="panel-behavior" hidden>
@@ -118,32 +194,37 @@
             <input type="checkbox" id="chkPinnedOpen">
           </label>
 
-          <div class="setting-card">
-            <div class="setting-info">
-              <span class="setting-title">Auslöse-Verzögerung (<span id="valRevealDelay">60</span> ms)</span>
-              <span class="setting-desc">Kurze Pause am Rand gegen versehentliches Ausklappen.</span>
-            </div>
-            <input type="range" id="rngRevealDelay" min="0" max="500" step="20" value="60">
-          </div>
+          <details class="adv-details">
+            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
+            <div class="adv-body">
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Auslöse-Verzögerung (<span id="valRevealDelay">60</span> ms)</span>
+                  <span class="setting-desc">Kurze Pause am Rand gegen versehentliches Ausklappen.</span>
+                </div>
+                <input type="range" id="rngRevealDelay" min="0" max="500" step="20" value="60">
+              </div>
 
-          <div class="setting-card">
-            <div class="setting-info">
-              <span class="setting-title">Ausblend-Verzögerung (<span id="valHideDelay">220</span> ms)</span>
-              <span class="setting-desc">Wartezeit nach Verlassen der Leiste bis zum Einfahren.</span>
-            </div>
-            <input type="range" id="rngHideDelay" min="80" max="800" step="20" value="220">
-          </div>
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Ausblend-Verzögerung (<span id="valHideDelay">220</span> ms)</span>
+                  <span class="setting-desc">Wartezeit nach Verlassen der Leiste bis zum Einfahren.</span>
+                </div>
+                <input type="range" id="rngHideDelay" min="80" max="800" step="20" value="220">
+              </div>
 
-          <div class="setting-card">
-            <div class="setting-info">
-              <span class="setting-title">Kommentar-Ansicht auslösen</span>
-              <span class="setting-desc">Wann sich statt der Lesezeichen die Kommentar-Leiste öffnet.</span>
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Plugin-Ansicht auslösen</span>
+                  <span class="setting-desc">Wann sich bei installiertem Browser-Plugin die Kommentar-Leiste öffnet.</span>
+                </div>
+                <select id="selCommentTrigger" class="ctrl-select">
+                  <option value="maximized-browser">Maximierter Browser</option>
+                  <option value="any-browser">Jeder Browser</option>
+                </select>
+              </div>
             </div>
-            <select id="selCommentTrigger" class="ctrl-select">
-              <option value="maximized-browser">Maximierter Browser</option>
-              <option value="any-browser">Jeder Browser</option>
-            </select>
-          </div>
+          </details>
         </section>
 
         <section class="tab-panel" id="panel-sidebar" hidden>
@@ -163,20 +244,44 @@
           </div>
 
           <div class="editor-list" id="editorList"></div>
+
+          <details class="adv-details">
+            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
+            <div class="adv-body">
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Alle Einträge zurücksetzen</span>
+                  <span class="setting-desc">Leert die Lesezeichen- &amp; Verknüpfungsliste komplett.</span>
+                </div>
+                <button class="tool-btn" id="btnClearBookmarks" type="button">Liste leeren</button>
+              </div>
+            </div>
+          </details>
         </section>
 
         <section class="tab-panel" id="panel-plugins" hidden>
           <div class="module-header-bar">
             <span class="module-section-title">Installierte Plugins</span>
-            <button class="tool-btn" id="btnRefreshPlugins" title="Katalog von GitHub neu laden">Katalog ↻</button>
           </div>
           <div class="module-list" id="installedPluginsList"></div>
 
           <div class="module-header-bar" style="margin-top: 6px;">
             <span class="module-section-title">Installierbare Plugins (GitHub)</span>
-            <span class="module-source-pill" id="catalogSourcePill">GitHub</span>
           </div>
           <div class="module-list" id="installablePluginsList"></div>
+
+          <details class="adv-details">
+            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
+            <div class="adv-body">
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">GitHub Plugin-Katalog</span>
+                  <span class="setting-desc">Quelle: <span id="catalogSourcePill">GitHub</span></span>
+                </div>
+                <button class="tool-btn" id="btnRefreshPlugins" title="Katalog von GitHub neu laden">Katalog ↻</button>
+              </div>
+            </div>
+          </details>
         </section>
 
         <section class="tab-panel" id="panel-feedback" hidden>
@@ -198,7 +303,7 @@
             </div>
             <select id="fbArea" class="ctrl-select">
               <option value="SchönebergerBar (Core)">SchönebergerBar (Core)</option>
-              <option value="Modul: Web-Kommentare & Browser-Bridge">Modul: Web-Kommentare</option>
+              <option value="Plugin: Web HTML-Tag Commits">Plugin: Web HTML-Tag Commits</option>
               <option value="Installer (.exe)">Installer (.exe)</option>
             </select>
           </div>
@@ -207,10 +312,22 @@
             <input type="text" id="fbTitle" class="ctrl-input" placeholder="Kurzer Titel (z. B. Seitenleiste reagiert nicht)">
             <textarea id="fbDesc" class="ctrl-textarea" placeholder="Beschreibe den Fehler oder deine Feature-Idee…"></textarea>
             <div class="feedback-actions">
-              <button class="tool-btn" id="btnOpenIssues" type="button">Alle Issues ansehen</button>
               <button class="tool-btn primary" id="btnSubmitFeedback" type="button">Auf GitHub öffnen</button>
             </div>
           </div>
+
+          <details class="adv-details">
+            <summary class="adv-summary">Advanced Settings <span class="adv-arrow">›</span></summary>
+            <div class="adv-body">
+              <div class="setting-card">
+                <div class="setting-info">
+                  <span class="setting-title">Öffentliche GitHub Issues</span>
+                  <span class="setting-desc">Alle bereits gemeldeten Bugs und Feature-Wünsche im Browser ansehen.</span>
+                </div>
+                <button class="tool-btn" id="btnOpenIssues" type="button">Alle Issues ansehen</button>
+              </div>
+            </div>
+          </details>
         </section>
       </main>
     </div>
