@@ -13,7 +13,23 @@
     "type": "foreground-process",
     "processes": ["vivaldi", "chrome", "msedge", "brave", "opera", "firefox", "arc", "zen", "chromium"]
   },
+  "sidebarElements": [
+    { "id": "mode-switch", "label": "Modus wechseln (Arbeit / Privat)", "icon": "briefcase" },
+    { "id": "viewport-cycle", "label": "Ansicht umschalten (Desktop / Mobil)", "icon": "monitor" },
+    { "id": "comment-picker", "label": "Kommentar verfassen", "icon": "edit" },
+    { "id": "open-explorer", "label": "Kommentar-Ordner öffnen", "icon": "folder" }
+  ],
   "settingsSchema": [
+    {
+      "key": "displayMode",
+      "type": "select",
+      "label": "Anzeige in Seitenleiste",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "Automatisch bei Browser" },
+        { "value": "manual", "label": "Manuell (über Seitenleisten-Elemente)" }
+      ]
+    },
     {
       "key": "triggerMode",
       "type": "select",

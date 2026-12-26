@@ -3,7 +3,8 @@ const TYPE_LABELS = {
   folder: 'Windows-Ordner',
   link: 'Link / URL',
   group: 'Lesezeichen-Gruppe',
-  separator: 'Trennlinie'
+  separator: 'Trennlinie',
+  'plugin-item': 'Plugin-Element'
 };
 
 let currentState = null;
@@ -44,11 +45,13 @@ const el = {
   edAddLink: document.getElementById('edAddLink'),
   edAddGroup: document.getElementById('edAddGroup'),
   edAddSep: document.getElementById('edAddSep'),
+  edAddPlugin: document.getElementById('edAddPlugin'),
   edInlineForm: document.getElementById('edInlineForm'),
   edInlineName: document.getElementById('edInlineName'),
   edInlineTarget: document.getElementById('edInlineTarget'),
   edInlineSave: document.getElementById('edInlineSave'),
   edInlineCancel: document.getElementById('edInlineCancel'),
+  edPluginPicker: document.getElementById('edPluginPicker'),
   editorList: document.getElementById('editorList'),
   btnClearBookmarks: document.getElementById('btnClearBookmarks'),
   btnRefreshPlugins: document.getElementById('btnRefreshPlugins'),
@@ -572,6 +575,61 @@ el.edAddGroup.addEventListener('click', () => {
 });
 el.edAddSep.addEventListener('click', async () => {
   await window.sidebarAPI.addBookmark({ type: 'separator' });
+});
+el.edAddPlugin.addEventListener('click', async () => {
+  el.edInlineForm.hidden = true;
+  if (!el.edPluginPicker.hidden) {
+    el.edPluginPicker.hidden = true;
+    return;
+  }
+  const overview = await window.sidebarAPI.getPluginsOverview();
+  const installed = (overview?.installed || []).filter(
+    (p) => Array.isArray(p.sidebarElements) && p.sidebarElements.length > 0
+  );
+  el.edPluginPicker.innerHTML = '';
+  if (!installed.length) {
+    const empty = document.createElement('span');
+    empty.className = 'setting-desc';
+    empty.textContent = 'Keine installierten Plugins mit einbindbaren Elementen vorhanden.';
+    el.edPluginPicker.appendChild(empty);
+  } else {
+    const byCategory = new Map();
+    installed.forEach((p) => {
+      const cat = p.category || 'Allgemein';
+      if (!byCategory.has(cat)) byCategory.set(cat, []);
+      byCategory.get(cat).push(p);
+    });
+    for (const [cat, plugs] of byCategory.entries()) {
+      const catEl = document.createElement('div');
+      catEl.className = 'picker-cat-title';
+      catEl.textContent = cat;
+      el.edPluginPicker.appendChild(catEl);
+      plugs.forEach((plug) => {
+        const plugTitle = document.createElement('div');
+        plugTitle.className = 'picker-plug-title';
+        plugTitle.textContent = plug.name;
+        const grid = document.createElement('div');
+        grid.className = 'picker-el-grid';
+        plug.sidebarElements.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tool-btn';
+          btn.textContent = `+ ${item.label}`;
+          btn.addEventListener('click', async () => {
+            await window.sidebarAPI.addBookmark({
+              type: 'plugin-item',
+              label: item.label,
+              target: `${plug.id}::${item.id}::${item.icon || 'puzzle'}`
+            });
+            el.edPluginPicker.hidden = true;
+          });
+          grid.appendChild(btn);
+        });
+        el.edPluginPicker.append(plugTitle, grid);
+      });
+    }
+  }
+  el.edPluginPicker.hidden = false;
 });
 el.edInlineSave.addEventListener('click', async () => {
   const label = el.edInlineName.value.trim();
