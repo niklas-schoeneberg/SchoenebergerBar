@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>SchönebergerBar Update</title>
+  <link rel="stylesheet" href="update.css">
+</head>
+<body>
+  <div class="update-shell">
+    <header class="update-header">
+      <div class="header-left">
+        <div class="logo-badge">
+          <img src="../assets/logo.png" alt="Logo" class="brand-logo">
+        </div>
+        <div>
+          <h1>Update verfügbar</h1>
+          <span class="ver-sub" id="verSub">SchönebergerBar</span>
+        </div>
+      </div>
+      <button class="icon-btn" id="btnClose" title="Schließen" aria-label="Schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </header>
+
+    <main class="update-body">
+      <div class="notes-box" id="notesBox">Lade Versionshinweise…</div>
+
+      <div class="progress-wrap" id="progressWrap" hidden>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="progress-text" id="progressText">0 %</span>
+      </div>
+    </main>
+
+    <footer class="update-footer">
+      <button class="tool-btn" id="btnLater" type="button">Später</button>
+      <button class="tool-btn primary" id="btnInstallNow" type="button">Jetzt aktualisieren</button>
+    </footer>
+  </div>
+
+  <script src="update.js"></script>
+</body>
+</html>
