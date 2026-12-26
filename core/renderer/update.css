@@ -17,7 +17,7 @@ html, body {
   height: 100%;
   width: 100%;
   overflow: hidden;
-  background: transparent;
+  background: #072222;
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   font-size: 13px;
   color: var(--text-primary);
@@ -28,8 +28,7 @@ html, body {
   flex-direction: column;
   height: 100%;
   width: 100%;
-  background: linear-gradient(160deg, rgba(0, 102, 102, 0.32) 0%, rgba(0, 56, 56, 0.42) 100%);
-  backdrop-filter: blur(28px) saturate(165%);
+  background: linear-gradient(160deg, #0b3a3a 0%, #051e1e 100%);
   border: 1px solid var(--border-glass);
   border-radius: 12px;
 }

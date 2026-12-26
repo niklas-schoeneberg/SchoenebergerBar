@@ -21,6 +21,10 @@ function tryLoadCoreOverride() {
       if ((a[i] || 0) < (b[i] || 0)) break;
     }
     if (newer) {
+      const baseNodeModules = path.join(__dirname, 'node_modules');
+      if (fs.existsSync(baseNodeModules)) {
+        require('module').globalPaths.push(baseNodeModules);
+      }
       process.env.SCHOENEBERGERBAR_OVERRIDE_ACTIVE = '1';
       process.env.SCHOENEBERGERBAR_OVERRIDE_VERSION = pkg.version;
       require(overrideMain);
@@ -597,8 +601,7 @@ async function openUpdateDialog() {
     center: true,
     frame: false,
     transparent: false,
-    backgroundColor: '#00000000',
-    backgroundMaterial: mapBackgroundMaterial(runtimeState.material),
+    backgroundColor: '#072222',
     alwaysOnTop: true,
     resizable: false,
     hasShadow: true,
@@ -955,16 +958,14 @@ if (!gotLock) {
 
       try {
         const ref = pendingUpdateInfo.tagName || 'main';
-        const treeUrl = `https://api.github.com/repos/niklas-schoeneberg/SchoeneBar/git/trees/${encodeURIComponent(ref)}?recursive=1`;
-        const altTreeUrl = `https://api.github.com/repos/niklas-schoeneberg/SchoenebergerBar/git/trees/${encodeURIComponent(ref)}?recursive=1`;
         let treeRes = await fetch(
-          `https://api.github.com/repos/niklas-schoeneberg/SchoeneBar/git/trees/${encodeURIComponent(ref)}?recursive=1`,
-          { headers: { 'User-Agent': 'SchoenebergerBar-App' } }
+          `https://api.github.com/repos/niklas-schoeneberg/SchoenebergerBar/git/trees/${encodeURIComponent(ref)}?recursive=1`,
+          { headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' }, cache: 'no-store' }
         );
         if (!treeRes.ok) {
           treeRes = await fetch(
-            'https://api.github.com/repos/niklas-schoeneberg/SchoeneBar/git/trees/main?recursive=1',
-            { headers: { 'User-Agent': 'SchoenebergerBar-App' } }
+            'https://api.github.com/repos/niklas-schoeneberg/SchoenebergerBar/git/trees/main?recursive=1',
+            { headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' }, cache: 'no-store' }
           );
         }
         if (!treeRes.ok) throw new Error(`HTTP ${treeRes.status}`);
@@ -983,8 +984,11 @@ if (!gotLock) {
         for (let i = 0; i < coreFiles.length; i++) {
           const item = coreFiles[i];
           const relPath = item.path.slice('core/'.length);
-          const rawUrl = `https://raw.githubusercontent.com/niklas-schoeneberg/SchoenebergerBar/${encodeURIComponent(ref)}/${item.path}`;
-          const fileRes = await fetch(rawUrl, { headers: { 'User-Agent': 'SchoenebergerBar-App' } });
+          const rawUrl = `https://raw.githubusercontent.com/niklas-schoeneberg/SchoenebergerBar/${encodeURIComponent(ref)}/${item.path}?t=${Date.now()}`;
+          const fileRes = await fetch(rawUrl, {
+            headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' },
+            cache: 'no-store'
+          });
           if (!fileRes.ok) throw new Error(`Fehler bei ${relPath}: HTTP ${fileRes.status}`);
           const buf = Buffer.from(await fileRes.arrayBuffer());
           const dest = path.join(updateDir, relPath);
@@ -1020,6 +1024,10 @@ if (!gotLock) {
 
     ipcMain.handle('app:apply-update-and-restart', async () => {
       isQuitting = true;
+      try {
+        app.releaseSingleInstanceLock();
+      } catch {
+      }
       app.relaunch();
       app.exit(0);
       return { ok: true };
