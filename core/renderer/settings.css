@@ -31,8 +31,12 @@ html, body {
   flex-direction: column;
   height: 100%;
   width: 100%;
-  background: linear-gradient(160deg, rgba(0, 102, 102, 0.28) 0%, rgba(0, 56, 56, 0.36) 100%);
-  backdrop-filter: blur(28px) saturate(165%);
+  background: linear-gradient(
+    160deg,
+    rgba(var(--accent-rgb, 0, 56, 56), var(--settings-alpha, 0.88)) 0%,
+    rgba(0, 38, 38, calc(var(--settings-alpha, 0.88) + 0.04)) 100%
+  );
+  backdrop-filter: blur(22px) saturate(135%);
   border: 1px solid var(--border-glass);
   border-radius: 12px;
 }
