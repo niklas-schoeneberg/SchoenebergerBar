@@ -39,11 +39,11 @@ html, body {
   height: 100%;
   width: 100%;
   background: linear-gradient(
-    180deg,
+    160deg,
     rgba(var(--accent-rgb, 0, 102, 102), var(--glass-alpha, 0.18)) 0%,
-    rgba(var(--accent-rgb, 0, 102, 102), calc(var(--glass-alpha, 0.18) + 0.04)) 100%
+    rgba(var(--accent-rgb, 0, 102, 102), calc(var(--glass-alpha, 0.18) + 0.08)) 100%
   );
-  backdrop-filter: blur(var(--glass-blur, 26px)) saturate(var(--glass-sat, 165%));
+  backdrop-filter: blur(var(--glass-blur, 28px)) saturate(var(--glass-sat, 165%));
   border-left: 1px solid var(--border-glass);
 }
 
