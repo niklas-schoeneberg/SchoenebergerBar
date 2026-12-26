@@ -55,7 +55,6 @@ const el = {
   editorList: document.getElementById('editorList'),
   btnClearBookmarks: document.getElementById('btnClearBookmarks'),
   btnRefreshPlugins: document.getElementById('btnRefreshPlugins'),
-  catalogSourcePill: document.getElementById('catalogSourcePill'),
   installedPluginsList: document.getElementById('installedPluginsList'),
   installablePluginsList: document.getElementById('installablePluginsList'),
   fbTypeBug: document.getElementById('fbTypeBug'),
@@ -189,16 +188,7 @@ function applyState(state) {
 }
 
 async function loadPluginsOverview() {
-  el.catalogSourcePill.textContent = 'Lade…';
   const overview = await window.sidebarAPI.getPluginsOverview();
-
-  el.catalogSourcePill.textContent =
-    overview.source === 'github'
-      ? 'GitHub Live'
-      : overview.source === 'cache'
-      ? 'Zwischenspeicher'
-      : 'Offline';
-
   renderInstalledPlugins(overview.installed || []);
   renderInstallablePlugins(overview.installable || []);
 }
