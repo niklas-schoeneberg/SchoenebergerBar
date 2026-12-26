@@ -1,9 +1,8 @@
 <div align="center">
   <img src="core/assets/logo.png" alt="SchöneBar Logo" width="84" />
   <h1>SchöneBar</h1>
-  <p><strong>Die schlanke, modulare Windows-Seitenleiste im dunklen Glassmorphism-Design.</strong></p>
+  <p><strong>Die schlanke, modulare Windows-Seitenleiste mit Stil</strong></p>
 
-  <!-- Centered Clickable Status Pills -->
   <p>
     <a href="https://github.com/niklas-schoeneberg/SchoeneBar/releases/latest">
       <img src="https://img.shields.io/github/v/release/niklas-schoeneberg/SchoeneBar?label=Latest%20Version&color=006666&style=for-the-badge" alt="Latest Version" />
@@ -15,15 +14,16 @@
       <img src="https://img.shields.io/badge/License-MIT-006666?style=for-the-badge" alt="License: MIT" />
     </a>
   </p>
-
-  <!-- Table of Contents -->
-  <p>
-    <a href="#quick-start">Quick start</a> •
-    <a href="#what-it-can-do">What it can do</a> •
-    <a href="#extension---modules">Extension - Modules</a> •
-    <a href="#copyright-and-license">Copyright and license</a>
-  </p>
 </div>
+
+---
+
+## Inhaltsverzeichnis
+
+- [Quick start](#quick-start)
+- [What it can do](#what-it-can-do)
+- [Extension - Modules](#extension---modules)
+- [Copyright and license](#copyright-and-license)
 
 ---
 
@@ -55,7 +55,7 @@ Erweiterungs-Module sind optionale Zusatzfunktionen, die du direkt in **Einstell
 
 | Modul | Version | Beschreibung | Anleitung |
 | :--- | :---: | :--- | :--- |
-| **Web-Kommentare & Browser-Bridge** | `1.0.0` | Element-Kommentierung auf Webseiten, getrennte **Arbeit/Privat**-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) & Chrome/Vivaldi-Erweiterung | [Modul-README](modules-catalog/kommentar-browser-modul/README.md) |
+| **Web-Kommentare & Browser-Bridge** | `1.0.0` | Element-Kommentierung auf Webseiten, getrennte **Arbeit/Privat**-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) & Browser-Erweiterung | [Modul-README](modules-catalog/kommentar-browser-modul/README.md) |
 
 ---
 
