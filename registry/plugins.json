@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "repository": "niklas-schoeneberg/SchoenebergerBar",
+  "categories": [
+    "Browser"
+  ],
+  "plugins": [
+    {
+      "id": "web-html-tag-commits",
+      "name": "Web HTML-Tag Commits - SchönebergerBar Addon",
+      "category": "Browser",
+      "version": "1.0.0",
+      "author": "Niklas Schöneberg",
+      "description": "Element-Kommentierung auf Webseiten, getrennte Privat/Arbeit-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) sowie die Browser-Erweiterung.",
+      "githubPath": "plugins/Browser/web-html-tag-commits",
+      "files": [
+        "plugin.json",
+        "README.md",
+        "chrome-extension/manifest.json",
+        "chrome-extension/background.js",
+        "chrome-extension/content.js",
+        "chrome-extension/content.css",
+        "chrome-extension/icons/icon-16.png",
+        "chrome-extension/icons/icon-48.png",
+        "chrome-extension/icons/icon-128.png"
+      ],
+      "hasBrowserExtension": true
+    }
+  ]
+}
