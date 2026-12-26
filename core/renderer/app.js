@@ -56,18 +56,18 @@ function renderState(state) {
   rootStyle.setProperty('--effect-rgb', `${er}, ${eg}, ${eb}`);
 
   const mat = state.material || 'acrylic';
-  const strength = Math.min(1, Math.max(0.05, typeof state.glassOpacity === 'number' ? state.glassOpacity : 0.18));
+  const strength = Math.min(2, Math.max(0.05, typeof state.glassOpacity === 'number' ? state.glassOpacity : 0.18));
 
   let alpha = 1;
   let blur = '0px';
   if (mat === 'acrylic') {
-    alpha = +(0.06 + strength * 0.72).toFixed(3);
+    alpha = +(0.04 + Math.min(1, strength) * 0.28 + Math.max(0, strength - 1) * 0.22).toFixed(3);
     blur = `${Math.round(strength * 40)}px`;
   } else if (mat === 'glass') {
-    alpha = +(0.06 + strength * 0.68).toFixed(3);
+    alpha = +(0.03 + Math.min(1, strength) * 0.22 + Math.max(0, strength - 1) * 0.18).toFixed(3);
     blur = `${Math.round(strength * 36)}px`;
   } else if (mat === 'transparent') {
-    alpha = +(0.05 + strength * 0.75).toFixed(3);
+    alpha = +(0.04 + Math.min(1, strength) * 0.36 + Math.max(0, strength - 1) * 0.28).toFixed(3);
     blur = `${Math.round(strength * 10)}px`;
   }
 
