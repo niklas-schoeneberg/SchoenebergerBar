@@ -1,0 +1,1008 @@
+const { app, BrowserWindow, ipcMain, screen, shell, Tray, Menu, dialog, clipboard } = require('electron');
+const { spawn } = require('child_process');
+const path = require('path');
+const { SidebarStorage } = require('./storage');
+const { ModuleManager } = require('./module-manager');
+const { IpcBridgeServer } = require('./ipc-server');
+
+const APP_INSTALL_DIR = __dirname;
+const DATA_ROOT_DIR = app.isPackaged ? app.getPath('userData') : APP_INSTALL_DIR;
+const BROWSER_PROCESSES = new Set([
+  'vivaldi',
+  'chrome',
+  'msedge',
+  'brave',
+  'opera',
+  'firefox',
+  'arc',
+  'zen',
+  'chromium'
+]);
+
+let mainWindow = null;
+let explorerWindow = null;
+let settingsWindow = null;
+let tray = null;
+let storage = null;
+let moduleManager = null;
+let ipcBridge = null;
+let isQuitting = false;
+let isAnimating = false;
+let isSidebarVisible = false;
+let cursorPollTimer = null;
+let fgWatcher = null;
+let lastHideAt = 0;
+
+const runtimeState = {
+  connected: false,
+  clientCount: 0,
+  mode: 'Arbeit',
+  dockSide: 'right',
+  alwaysOnTop: true,
+  autoReveal: true,
+  pinnedOpen: false,
+  commentModuleEnabled: false,
+  commentTrigger: 'maximized-browser',
+  autostart: false,
+  startMinimized: true,
+  glassOpacity: 0.18,
+  revealDelayMs: 60,
+  hideDelayMs: 220,
+  activeSurface: 'bookmarks',
+  width: 82,
+  appVersion: app.getVersion(),
+  installedModules: [],
+  extensionPath: '',
+  bookmarks: [],
+  activeTab: {
+    tabId: null,
+    url: '',
+    title: '',
+    siteFolder: ''
+  },
+  selectedSiteFolder: '',
+  pickerActive: false,
+  viewport: {
+    preset: 'desktop',
+    width: 0,
+    height: 0,
+    mobile: false,
+    debuggerAttached: false
+  },
+  sites: [],
+  comments: [],
+  dataDir: path.join(APP_INSTALL_DIR, 'data')
+};
+
+function startForegroundWatcher() {
+  const psScript = `
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class FgWin {
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hWnd);
+}
+"@
+while ($true) {
+  $line = [Console]::In.ReadLine()
+  if ($null -eq $line) { break }
+  try {
+    $hwnd = [FgWin]::GetForegroundWindow()
+    $pidOut = [uint32]0
+    [void][FgWin]::GetWindowThreadProcessId($hwnd, [ref]$pidOut)
+    $zoomed = [FgWin]::IsZoomed($hwnd)
+    $proc = Get-Process -Id $pidOut -ErrorAction SilentlyContinue
+    if ($proc) {
+      $z = if ($zoomed) { "1" } else { "0" }
+      [Console]::Out.WriteLine(($proc.ProcessName.ToLower()) + "|" + $z)
+    } else {
+      [Console]::Out.WriteLine("|0")
+    }
+  } catch {
+    [Console]::Out.WriteLine("|0")
+  }
+}
+`;
+  fgWatcher = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psScript], {
+    stdio: ['pipe', 'pipe', 'ignore'],
+    windowsHide: true
+  });
+}
+
+function getForegroundWindowInfo() {
+  return new Promise((resolve) => {
+    if (!fgWatcher || fgWatcher.killed || !fgWatcher.stdin.writable) {
+      resolve({ processName: '', isMaximized: false });
+      return;
+    }
+    const timer = setTimeout(() => {
+      fgWatcher.stdout.removeListener('data', onData);
+      resolve({ processName: '', isMaximized: false });
+    }, 150);
+
+    const onData = (chunk) => {
+      clearTimeout(timer);
+      const raw = chunk.toString('utf8').trim();
+      const [processName = '', zoomed = '0'] = raw.split('|');
+      resolve({ processName, isMaximized: zoomed === '1' });
+    };
+
+    fgWatcher.stdout.once('data', onData);
+    fgWatcher.stdin.write('q\n');
+  });
+}
+
+function getTargetWorkArea() {
+  const cursor = screen.getCursorScreenPoint();
+  const display = screen.getDisplayNearestPoint(cursor);
+  return display.workArea;
+}
+
+function applyAutostart(enabled) {
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: Boolean(enabled),
+      path: process.execPath,
+      args: app.isPackaged ? [] : [APP_INSTALL_DIR]
+    });
+  } catch (err) {
+    console.warn('[Autostart] Could not update login item:', err.message);
+  }
+}
+
+function animateSidebar(show) {
+  if (!mainWindow || mainWindow.isDestroyed() || isAnimating) return;
+  const workArea = getTargetWorkArea();
+  const width = runtimeState.width || 82;
+  const isLeft = runtimeState.dockSide === 'left';
+  const leftEdge = workArea.x;
+  const rightEdge = workArea.x + workArea.width;
+
+  isAnimating = true;
+  const steps = 8;
+  const duration = 110;
+  const stepMs = Math.floor(duration / steps);
+  let step = 0;
+
+  if (show) {
+    isSidebarVisible = true;
+    const startX = isLeft ? leftEdge - width + 2 : rightEdge - 2;
+    mainWindow.setBounds({ x: startX, y: workArea.y, width, height: workArea.height });
+    mainWindow.showInactive();
+  }
+
+  const timer = setInterval(() => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      clearInterval(timer);
+      isAnimating = false;
+      return;
+    }
+    step++;
+    const t = step / steps;
+    const eased = 1 - Math.pow(1 - t, 3);
+    const visiblePx = show
+      ? Math.max(2, Math.round(width * eased))
+      : Math.max(2, Math.round(width * (1 - eased)));
+
+    const x = isLeft ? leftEdge - width + visiblePx : rightEdge - visiblePx;
+    mainWindow.setBounds({ x, y: workArea.y, width, height: workArea.height });
+
+    if (step >= steps) {
+      clearInterval(timer);
+      isAnimating = false;
+      if (!show) {
+        isSidebarVisible = false;
+        lastHideAt = Date.now();
+        mainWindow.hide();
+      } else {
+        const finalX = isLeft ? leftEdge : rightEdge - width;
+        mainWindow.setBounds({ x: finalX, y: workArea.y, width, height: workArea.height });
+      }
+    }
+  }, stepMs);
+}
+
+function showSidebar() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (isSidebarVisible) return;
+  animateSidebar(true);
+}
+
+function hideSidebar() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (!isSidebarVisible) return;
+  animateSidebar(false);
+}
+
+function toggleSidebar() {
+  if (isSidebarVisible) hideSidebar();
+  else showSidebar();
+}
+
+function startEdgeHoverPolling() {
+  if (cursorPollTimer) clearInterval(cursorPollTimer);
+  let checkingFg = false;
+  let edgeEnterAt = 0;
+  let outsideAt = 0;
+
+  cursorPollTimer = setInterval(async () => {
+    if (!mainWindow || mainWindow.isDestroyed() || isAnimating) return;
+
+    const cursor = screen.getCursorScreenPoint();
+    const display = screen.getDisplayNearestPoint(cursor);
+    const workArea = display.workArea;
+    const isLeft = runtimeState.dockSide === 'left';
+    const leftEdge = workArea.x;
+    const rightEdge = workArea.x + workArea.width;
+
+    if (!isSidebarVisible) {
+      outsideAt = 0;
+      if (!runtimeState.autoReveal) return;
+      if (Date.now() - lastHideAt < 400) return;
+      const inZone = isLeft ? cursor.x <= leftEdge + 4 : cursor.x >= rightEdge - 4;
+      const inVert = cursor.y >= workArea.y && cursor.y <= workArea.y + workArea.height;
+
+      if (inZone && inVert) {
+        if (!edgeEnterAt) edgeEnterAt = Date.now();
+        if (Date.now() - edgeEnterAt >= (runtimeState.revealDelayMs || 0) && !checkingFg) {
+          edgeEnterAt = 0;
+          checkingFg = true;
+          const fg = await getForegroundWindowInfo();
+          checkingFg = false;
+
+          const isBrowser = BROWSER_PROCESSES.has(fg.processName);
+          const triggerMet =
+            runtimeState.commentTrigger === 'any-browser' ? isBrowser : isBrowser && fg.isMaximized;
+          const nextSurface = runtimeState.commentModuleEnabled && triggerMet ? 'comments' : 'bookmarks';
+          if (runtimeState.activeSurface !== nextSurface) {
+            runtimeState.activeSurface = nextSurface;
+            pushStateToRenderer();
+          }
+          showSidebar();
+        }
+      } else {
+        edgeEnterAt = 0;
+      }
+    } else if (!runtimeState.pinnedOpen) {
+      edgeEnterAt = 0;
+      const bounds = mainWindow.getBounds();
+      const outsideHoriz = isLeft ? cursor.x > bounds.x + bounds.width + 28 : cursor.x < bounds.x - 28;
+      const outsideVert = cursor.y < bounds.y - 10 || cursor.y > bounds.y + bounds.height + 10;
+      if ((outsideHoriz || outsideVert) && !mainWindow.isFocused()) {
+        if (!outsideAt) outsideAt = Date.now();
+        if (Date.now() - outsideAt >= (runtimeState.hideDelayMs || 150)) {
+          outsideAt = 0;
+          hideSidebar();
+        }
+      } else {
+        outsideAt = 0;
+      }
+    }
+  }, 60);
+}
+
+function pushStateToRenderer() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('state:update', { ...runtimeState });
+  }
+  if (explorerWindow && !explorerWindow.isDestroyed()) {
+    explorerWindow.webContents.send('state:update', { ...runtimeState });
+  }
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.webContents.send('state:update', { ...runtimeState });
+  }
+  updateTrayMenu();
+}
+
+async function openSettingsPopup() {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.focus();
+    return;
+  }
+
+  settingsWindow = new BrowserWindow({
+    width: 640,
+    height: 480,
+    minWidth: 560,
+    minHeight: 420,
+    center: true,
+    frame: false,
+    transparent: false,
+    backgroundColor: '#00000000',
+    backgroundMaterial: 'acrylic',
+    alwaysOnTop: true,
+    resizable: true,
+    hasShadow: true,
+    title: 'Einstellungen',
+    icon: path.join(APP_INSTALL_DIR, 'assets', 'logo.ico'),
+    webPreferences: {
+      preload: path.join(APP_INSTALL_DIR, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  settingsWindow.on('closed', () => {
+    settingsWindow = null;
+  });
+
+  await settingsWindow.loadFile(path.join(APP_INSTALL_DIR, 'renderer', 'settings.html'));
+}
+
+async function openExplorerPopup() {
+  if (explorerWindow && !explorerWindow.isDestroyed()) {
+    explorerWindow.focus();
+    return;
+  }
+
+  explorerWindow = new BrowserWindow({
+    width: 680,
+    height: 520,
+    minWidth: 520,
+    minHeight: 400,
+    center: true,
+    frame: false,
+    transparent: false,
+    backgroundColor: '#00000000',
+    backgroundMaterial: 'acrylic',
+    alwaysOnTop: true,
+    resizable: true,
+    hasShadow: true,
+    title: 'Kommentar-Ordner',
+    icon: path.join(APP_INSTALL_DIR, 'assets', 'logo.ico'),
+    webPreferences: {
+      preload: path.join(APP_INSTALL_DIR, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  explorerWindow.on('closed', () => {
+    explorerWindow = null;
+  });
+
+  await explorerWindow.loadFile(path.join(APP_INSTALL_DIR, 'renderer', 'explorer.html'));
+}
+
+function updateTrayMenu() {
+  if (!tray) return;
+  const template = [
+    {
+      label: isSidebarVisible ? 'Seitenleiste ausblenden' : 'Seitenleiste einblenden',
+      click: () => toggleSidebar()
+    },
+    { type: 'separator' },
+    {
+      label: 'Einstellungen',
+      click: () => openSettingsPopup()
+    }
+  ];
+
+  if (runtimeState.commentModuleEnabled) {
+    template.push(
+      { type: 'separator' },
+      {
+        label: 'Modus: Arbeit',
+        type: 'radio',
+        checked: runtimeState.mode === 'Arbeit',
+        click: async () => {
+          await storage.saveConfig({ mode: 'Arbeit' });
+          runtimeState.mode = 'Arbeit';
+          await refreshSitesAndComments(runtimeState.activeTab.siteFolder || '');
+          pushStateToRenderer();
+          syncCommentsToExtension();
+        }
+      },
+      {
+        label: 'Modus: Privat',
+        type: 'radio',
+        checked: runtimeState.mode === 'Privat',
+        click: async () => {
+          await storage.saveConfig({ mode: 'Privat' });
+          runtimeState.mode = 'Privat';
+          await refreshSitesAndComments(runtimeState.activeTab.siteFolder || '');
+          pushStateToRenderer();
+          syncCommentsToExtension();
+        }
+      }
+    );
+  }
+
+  template.push(
+    { type: 'separator' },
+    {
+      label: 'Auto-Ausfahren (rechter Rand)',
+      type: 'checkbox',
+      checked: runtimeState.autoReveal,
+      click: async (item) => {
+        runtimeState.autoReveal = item.checked;
+        await storage.saveConfig({ autoReveal: item.checked });
+        pushStateToRenderer();
+      }
+    },
+    {
+      label: 'Dauerhaft angeheftet lassen',
+      type: 'checkbox',
+      checked: runtimeState.pinnedOpen,
+      click: async (item) => {
+        runtimeState.pinnedOpen = item.checked;
+        await storage.saveConfig({ pinnedOpen: item.checked });
+        if (item.checked) showSidebar();
+        pushStateToRenderer();
+      }
+    },
+    { type: 'separator' },
+    {
+      label: 'Beenden',
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      }
+    }
+  );
+
+  tray.setContextMenu(Menu.buildFromTemplate(template));
+}
+
+function createTray() {
+  const iconPath = path.join(APP_INSTALL_DIR, 'assets', 'logo.ico');
+  tray = new Tray(iconPath);
+  tray.setToolTip('SchöneBar (Klick: Ein/Aus · Doppelklick: Einstellungen)');
+  tray.on('click', () => toggleSidebar());
+  tray.on('double-click', () => openSettingsPopup());
+  updateTrayMenu();
+}
+
+async function refreshSitesAndComments(targetFolder) {
+  runtimeState.sites = await storage.listSites(runtimeState.mode);
+  const folder =
+    targetFolder ||
+    runtimeState.selectedSiteFolder ||
+    runtimeState.activeTab.siteFolder ||
+    (runtimeState.sites[0]?.folder || '');
+
+  runtimeState.selectedSiteFolder = folder;
+  if (folder) {
+    const siteData = await storage.loadSiteData(runtimeState.mode, folder);
+    runtimeState.comments = siteData.comments;
+  } else {
+    runtimeState.comments = [];
+  }
+}
+
+function syncCommentsToExtension() {
+  const targetFolder = runtimeState.activeTab.siteFolder || runtimeState.selectedSiteFolder;
+  if (!targetFolder) return;
+  storage.loadSiteData(runtimeState.mode, targetFolder).then((siteData) => {
+    ipcBridge.broadcast({
+      type: 'COMMENTS_SYNC',
+      mode: runtimeState.mode,
+      siteFolder: siteData.siteFolder,
+      comments: siteData.comments
+    });
+  });
+}
+
+async function handleExtensionMessage(msg, ws) {
+  switch (msg.type) {
+    case 'HELLO':
+    case 'ACTIVE_TAB_CHANGED': {
+      const url = msg.url || '';
+      const siteFolder = url ? storage.sanitizeSiteFolder(url) : '';
+      runtimeState.activeTab = {
+        tabId: msg.tabId ?? runtimeState.activeTab.tabId,
+        url,
+        title: msg.title || '',
+        siteFolder
+      };
+      if (msg.viewport) {
+        runtimeState.viewport = { ...runtimeState.viewport, ...msg.viewport };
+      }
+      if (typeof msg.pickerActive === 'boolean') {
+        runtimeState.pickerActive = msg.pickerActive;
+      }
+      if (siteFolder) {
+        runtimeState.selectedSiteFolder = siteFolder;
+      }
+      await refreshSitesAndComments(siteFolder || runtimeState.selectedSiteFolder);
+      pushStateToRenderer();
+
+      if (siteFolder) {
+        const siteData = await storage.loadSiteData(runtimeState.mode, siteFolder);
+        ipcBridge.sendTo(ws, {
+          type: 'COMMENTS_SYNC',
+          mode: runtimeState.mode,
+          siteFolder: siteData.siteFolder,
+          comments: siteData.comments
+        });
+      }
+      break;
+    }
+
+    case 'COMMENT_CREATED': {
+      const url = msg.url || runtimeState.activeTab.url;
+      const { siteData } = await storage.addComment(runtimeState.mode, url, msg.comment || {});
+      runtimeState.selectedSiteFolder = siteData.siteFolder;
+      await refreshSitesAndComments(siteData.siteFolder);
+      pushStateToRenderer();
+      ipcBridge.broadcast({
+        type: 'COMMENTS_SYNC',
+        mode: runtimeState.mode,
+        siteFolder: siteData.siteFolder,
+        comments: siteData.comments
+      });
+      break;
+    }
+
+    case 'REQUEST_COMMENTS': {
+      const url = msg.url || runtimeState.activeTab.url;
+      const folder = storage.sanitizeSiteFolder(url);
+      const siteData = await storage.loadSiteData(runtimeState.mode, folder);
+      ipcBridge.sendTo(ws, {
+        type: 'COMMENTS_SYNC',
+        mode: runtimeState.mode,
+        siteFolder: siteData.siteFolder,
+        comments: siteData.comments
+      });
+      break;
+    }
+
+    case 'PICKER_STATE_CHANGED': {
+      runtimeState.pickerActive = Boolean(msg.active);
+      pushStateToRenderer();
+      break;
+    }
+
+    case 'VIEWPORT_CHANGED': {
+      runtimeState.viewport = { ...runtimeState.viewport, ...(msg.viewport || {}) };
+      pushStateToRenderer();
+      break;
+    }
+
+    default:
+      break;
+  }
+}
+
+async function createWindow() {
+  const config = await storage.getConfig();
+  runtimeState.mode = config.mode;
+  runtimeState.dockSide = config.dockSide;
+  runtimeState.alwaysOnTop = config.alwaysOnTop;
+  runtimeState.autoReveal = config.autoReveal;
+  runtimeState.pinnedOpen = config.pinnedOpen;
+  runtimeState.commentModuleEnabled = config.commentModuleEnabled;
+  runtimeState.commentTrigger = config.commentTrigger;
+  runtimeState.autostart = config.autostart;
+  runtimeState.startMinimized = config.startMinimized;
+  runtimeState.glassOpacity = config.glassOpacity;
+  runtimeState.revealDelayMs = config.revealDelayMs;
+  runtimeState.hideDelayMs = config.hideDelayMs;
+  runtimeState.width = config.width;
+  runtimeState.bookmarks = await storage.getBookmarks();
+  runtimeState.activeSurface = 'bookmarks';
+
+  const display = screen.getPrimaryDisplay();
+  const workArea = display.workArea;
+  const winWidth = config.width || 82;
+  const x = config.dockSide === 'left' ? workArea.x : workArea.x + workArea.width - winWidth;
+
+  mainWindow = new BrowserWindow({
+    x,
+    y: workArea.y,
+    width: winWidth,
+    height: workArea.height,
+    minWidth: 72,
+    maxWidth: 120,
+    frame: false,
+    transparent: false,
+    backgroundColor: '#00000000',
+    backgroundMaterial: 'acrylic',
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: true,
+    hasShadow: true,
+    show: false,
+    title: 'Web Annotator Sidebar',
+    icon: path.join(APP_INSTALL_DIR, 'assets', 'logo.ico'),
+    webPreferences: {
+      preload: path.join(APP_INSTALL_DIR, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  mainWindow.on('close', (e) => {
+    if (!isQuitting) {
+      e.preventDefault();
+      hideSidebar();
+    }
+  });
+
+  mainWindow.on('resized', async () => {
+    if (!mainWindow || mainWindow.isDestroyed() || isAnimating) return;
+    const [w] = mainWindow.getSize();
+    runtimeState.width = w;
+    await storage.saveConfig({ width: w });
+  });
+
+  await mainWindow.loadFile(path.join(APP_INSTALL_DIR, 'renderer', 'index.html'));
+  await refreshSitesAndComments();
+  pushStateToRenderer();
+
+  if (!config.startMinimized || config.pinnedOpen) {
+    showSidebar();
+  }
+}
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    showSidebar();
+  });
+
+  app.whenReady().then(async () => {
+    storage = new SidebarStorage(DATA_ROOT_DIR);
+    await storage.init();
+    moduleManager = new ModuleManager(DATA_ROOT_DIR);
+    await moduleManager.init();
+
+    const installed = await moduleManager.listInstalledModules();
+    runtimeState.installedModules = installed;
+    const commentMod = installed.find((m) => m.id === 'kommentar-browser-modul');
+    runtimeState.extensionPath = commentMod?.extensionPath || '';
+
+    const initialConfig = await storage.getConfig();
+    runtimeState.commentModuleEnabled = Boolean(commentMod) && initialConfig.commentModuleEnabled;
+
+    ipcBridge = new IpcBridgeServer({
+      port: 48721,
+      onExtensionMessage: handleExtensionMessage,
+      onConnectionChange: (connected, clientCount) => {
+        runtimeState.connected = connected;
+        runtimeState.clientCount = clientCount;
+        pushStateToRenderer();
+      }
+    });
+    if (runtimeState.commentModuleEnabled) {
+      ipcBridge.start();
+    }
+
+    startForegroundWatcher();
+    createTray();
+
+    ipcMain.handle('app:get-initial-state', async () => {
+      await refreshSitesAndComments();
+      return { ...runtimeState };
+    });
+
+    ipcMain.handle('app:set-mode', async (_e, mode) => {
+      const cfg = await storage.saveConfig({ mode });
+      runtimeState.mode = cfg.mode;
+      const targetFolder = runtimeState.activeTab.siteFolder || '';
+      runtimeState.selectedSiteFolder = targetFolder;
+      await refreshSitesAndComments(targetFolder);
+      pushStateToRenderer();
+      syncCommentsToExtension();
+      return { ...runtimeState };
+    });
+
+    ipcMain.handle('app:select-site', async (_e, siteFolder) => {
+      runtimeState.selectedSiteFolder = siteFolder;
+      await refreshSitesAndComments(siteFolder);
+      pushStateToRenderer();
+      return { ...runtimeState };
+    });
+
+    ipcMain.handle('ext:toggle-picker', async (_e, active) => {
+      const next = typeof active === 'boolean' ? active : !runtimeState.pickerActive;
+      runtimeState.pickerActive = next;
+      ipcBridge.broadcast({ type: 'TOGGLE_PICKER', active: next });
+      pushStateToRenderer();
+      return next;
+    });
+
+    ipcMain.handle('ext:set-viewport', async (_e, presetConfig) => {
+      ipcBridge.broadcast({
+        type: 'SET_VIEWPORT',
+        tabId: runtimeState.activeTab.tabId,
+        preset: presetConfig
+      });
+      return true;
+    });
+
+    ipcMain.handle('ext:scroll-to-comment', async (_e, comment) => {
+      ipcBridge.broadcast({
+        type: 'SCROLL_TO_COMMENT',
+        tabId: runtimeState.activeTab.tabId,
+        comment
+      });
+      return true;
+    });
+
+    ipcMain.handle('comments:update', async (_e, { siteFolder, commentId, patch }) => {
+      const target = siteFolder || runtimeState.selectedSiteFolder;
+      const saved = await storage.updateComment(runtimeState.mode, target, commentId, patch);
+      await refreshSitesAndComments(target);
+      pushStateToRenderer();
+      if (saved) {
+        ipcBridge.broadcast({
+          type: 'COMMENTS_SYNC',
+          mode: runtimeState.mode,
+          siteFolder: saved.siteFolder,
+          comments: saved.comments
+        });
+      }
+      return { ...runtimeState };
+    });
+
+    ipcMain.handle('comments:delete', async (_e, { siteFolder, commentId }) => {
+      const target = siteFolder || runtimeState.selectedSiteFolder;
+      const saved = await storage.deleteComment(runtimeState.mode, target, commentId);
+      await refreshSitesAndComments(target);
+      pushStateToRenderer();
+      if (saved) {
+        ipcBridge.broadcast({
+          type: 'COMMENTS_SYNC',
+          mode: runtimeState.mode,
+          siteFolder: saved.siteFolder,
+          comments: saved.comments
+        });
+      }
+      return { ...runtimeState };
+    });
+
+    ipcMain.handle('app:open-explorer-popup', async () => {
+      await openExplorerPopup();
+      return true;
+    });
+
+    ipcMain.handle('explorer:get-data', async (_e, mode) => {
+      const targetMode = storage.normalizeMode(mode || runtimeState.mode);
+      const allSites = await storage.listSites(targetMode);
+      return {
+        mode: targetMode,
+        sites: allSites.filter((s) => s.count > 0)
+      };
+    });
+
+    ipcMain.handle('explorer:get-site-comments', async (_e, { mode, siteFolder }) => {
+      const targetMode = storage.normalizeMode(mode || runtimeState.mode);
+      return storage.loadSiteData(targetMode, siteFolder);
+    });
+
+    ipcMain.handle('explorer:close', () => {
+      if (explorerWindow && !explorerWindow.isDestroyed()) {
+        explorerWindow.close();
+      }
+    });
+
+    ipcMain.handle('app:open-data-folder', async (_e, { mode, siteFolder }) => {
+      const targetDir = siteFolder
+        ? storage.getSiteDir(mode || runtimeState.mode, siteFolder)
+        : path.join(storage.dataDir, storage.normalizeMode(mode || runtimeState.mode));
+      await shell.openPath(targetDir);
+      return targetDir;
+    });
+
+    ipcMain.handle('app:open-settings-popup', async () => {
+      await openSettingsPopup();
+      return true;
+    });
+
+    ipcMain.handle('settings:update', async (_e, partial) => {
+      const saved = await storage.saveConfig(partial || {});
+      const prevDock = runtimeState.dockSide;
+      const prevWidth = runtimeState.width;
+
+      runtimeState.mode = saved.mode;
+      runtimeState.dockSide = saved.dockSide;
+      runtimeState.autoReveal = saved.autoReveal;
+      runtimeState.pinnedOpen = saved.pinnedOpen;
+      runtimeState.commentModuleEnabled = saved.commentModuleEnabled;
+      runtimeState.commentTrigger = saved.commentTrigger;
+      runtimeState.autostart = saved.autostart;
+      runtimeState.startMinimized = saved.startMinimized;
+      runtimeState.glassOpacity = saved.glassOpacity;
+      runtimeState.revealDelayMs = saved.revealDelayMs;
+      runtimeState.hideDelayMs = saved.hideDelayMs;
+      runtimeState.width = saved.width;
+
+      if (typeof partial?.autostart === 'boolean') {
+        applyAutostart(saved.autostart);
+      }
+
+      if (mainWindow && !mainWindow.isDestroyed() && (prevDock !== saved.dockSide || prevWidth !== saved.width)) {
+        const workArea = getTargetWorkArea();
+        const x = saved.dockSide === 'left' ? workArea.x : workArea.x + workArea.width - saved.width;
+        mainWindow.setBounds({ x, y: workArea.y, width: saved.width, height: workArea.height });
+      }
+
+      if (saved.commentModuleEnabled) {
+        if (!ipcBridge.wss) ipcBridge.start();
+      } else {
+        runtimeState.connected = false;
+        runtimeState.pickerActive = false;
+        runtimeState.activeSurface = 'bookmarks';
+        ipcBridge.stop();
+      }
+
+      pushStateToRenderer();
+      return { ...runtimeState };
+    });
+
+    ipcMain.handle('bookmarks:save-all', async (_e, items) => {
+      runtimeState.bookmarks = await storage.saveBookmarks(Array.isArray(items) ? items : []);
+      pushStateToRenderer();
+      return runtimeState.bookmarks;
+    });
+
+    ipcMain.handle('modules:get-overview', async () => {
+      const overview = await moduleManager.getModuleOverview();
+      runtimeState.installedModules = overview.installed;
+      const commentMod = overview.installed.find((m) => m.id === 'kommentar-browser-modul');
+      runtimeState.extensionPath = commentMod?.extensionPath || '';
+      return overview;
+    });
+
+    ipcMain.handle('modules:install', async (_e, moduleId) => {
+      const installedMod = await moduleManager.installModuleFromGitHub(moduleId);
+      const overview = await moduleManager.getModuleOverview();
+      runtimeState.installedModules = overview.installed;
+      if (moduleId === 'kommentar-browser-modul') {
+        runtimeState.extensionPath = installedMod.extensionPath || '';
+        await storage.saveConfig({ commentModuleEnabled: true });
+        runtimeState.commentModuleEnabled = true;
+        if (!ipcBridge.wss) ipcBridge.start();
+      }
+      pushStateToRenderer();
+      return overview;
+    });
+
+    ipcMain.handle('modules:uninstall', async (_e, moduleId) => {
+      await moduleManager.uninstallModule(moduleId);
+      const overview = await moduleManager.getModuleOverview();
+      runtimeState.installedModules = overview.installed;
+      if (moduleId === 'kommentar-browser-modul') {
+        runtimeState.extensionPath = '';
+        await storage.saveConfig({ commentModuleEnabled: false });
+        runtimeState.commentModuleEnabled = false;
+        runtimeState.connected = false;
+        runtimeState.pickerActive = false;
+        runtimeState.activeSurface = 'bookmarks';
+        ipcBridge.stop();
+      }
+      pushStateToRenderer();
+      return overview;
+    });
+
+    ipcMain.handle('modules:toggle-enabled', async (_e, { moduleId, enabled }) => {
+      if (moduleId === 'kommentar-browser-modul') {
+        const next = Boolean(enabled);
+        await storage.saveConfig({ commentModuleEnabled: next });
+        runtimeState.commentModuleEnabled = next;
+        if (next) {
+          if (!ipcBridge.wss) ipcBridge.start();
+        } else {
+          runtimeState.connected = false;
+          runtimeState.pickerActive = false;
+          runtimeState.activeSurface = 'bookmarks';
+          ipcBridge.stop();
+        }
+        pushStateToRenderer();
+      }
+      return { ...runtimeState };
+    });
+
+    ipcMain.handle('app:copy-text', (_e, text) => {
+      clipboard.writeText(String(text || ''));
+      return true;
+    });
+
+    ipcMain.handle('app:open-path', async (_e, targetPath) => {
+      if (targetPath) await shell.openPath(targetPath);
+      return true;
+    });
+
+    ipcMain.handle('app:check-updates', async () => {
+      try {
+        const res = await fetch('https://api.github.com/repos/niklas-schoeneberg/SchoeneBar/releases/latest', {
+          headers: { 'User-Agent': 'SchoeneBar-App' }
+        });
+        if (!res.ok) return { hasRelease: false, currentVersion: app.getVersion() };
+        const data = await res.json();
+        const latest = String(data.tag_name || '').replace(/^v/i, '');
+        return {
+          hasRelease: Boolean(latest),
+          latestVersion: latest,
+          currentVersion: app.getVersion(),
+          updateAvailable: Boolean(latest && latest !== app.getVersion()),
+          releaseUrl: data.html_url || ''
+        };
+      } catch (err) {
+        return { hasRelease: false, currentVersion: app.getVersion(), error: err.message };
+      }
+    });
+
+    ipcMain.handle('app:copy-extension-path', () => {
+      clipboard.writeText(runtimeState.extensionPath);
+      return runtimeState.extensionPath;
+    });
+
+    ipcMain.handle('settings:close', () => {
+      if (settingsWindow && !settingsWindow.isDestroyed()) {
+        settingsWindow.close();
+      }
+    });
+
+    ipcMain.handle('bookmarks:pick-file', async () => {
+      const res = await dialog.showOpenDialog(mainWindow, {
+        title: 'Datei auswählen',
+        properties: ['openFile']
+      });
+      return res.canceled ? null : res.filePaths[0] || null;
+    });
+
+    ipcMain.handle('bookmarks:pick-folder', async () => {
+      const res = await dialog.showOpenDialog(mainWindow, {
+        title: 'Ordner auswählen',
+        properties: ['openDirectory']
+      });
+      return res.canceled ? null : res.filePaths[0] || null;
+    });
+
+    ipcMain.handle('bookmarks:add', async (_e, item) => {
+      runtimeState.bookmarks = await storage.addBookmark(item || {});
+      pushStateToRenderer();
+      return runtimeState.bookmarks;
+    });
+
+    ipcMain.handle('bookmarks:update', async (_e, { id, patch }) => {
+      runtimeState.bookmarks = await storage.updateBookmark(id, patch || {});
+      pushStateToRenderer();
+      return runtimeState.bookmarks;
+    });
+
+    ipcMain.handle('bookmarks:delete', async (_e, id) => {
+      runtimeState.bookmarks = await storage.deleteBookmark(id);
+      pushStateToRenderer();
+      return runtimeState.bookmarks;
+    });
+
+    ipcMain.handle('bookmarks:open', async (_e, item) => {
+      if (!item?.target) return false;
+      if (item.type === 'link' && /^https?:\/\//i.test(item.target)) {
+        await shell.openExternal(item.target);
+      } else {
+        await shell.openPath(item.target);
+      }
+      return true;
+    });
+
+    ipcMain.handle('window:set-pinned-open', async (_e, flag) => {
+      const next = Boolean(flag);
+      await storage.saveConfig({ pinnedOpen: next });
+      runtimeState.pinnedOpen = next;
+      pushStateToRenderer();
+      return next;
+    });
+
+    ipcMain.handle('window:hide', () => {
+      hideSidebar();
+    });
+
+    await createWindow();
+    startEdgeHoverPolling();
+  });
+}
+
+app.on('before-quit', () => {
+  isQuitting = true;
+  if (cursorPollTimer) clearInterval(cursorPollTimer);
+  if (fgWatcher && !fgWatcher.killed) fgWatcher.kill();
+  ipcBridge?.stop();
+});
