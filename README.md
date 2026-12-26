@@ -5,13 +5,26 @@
 
   <p>
     <a href="https://github.com/niklas-schoeneberg/SchoenebergerBar/releases/latest">
-      <img src="https://img.shields.io/github/v/release/niklas-schoeneberg/SchoenebergerBar?label=Latest%20Version&color=006666&style=for-the-badge" alt="Latest Version" />
+      <img src="https://img.shields.io/github/v/release/niklas-schoeneberg/SchoenebergerBar?label=Latest%20Version%20%E2%80%94%20Stable&color=006666&style=for-the-badge" alt="Latest Version - Stable" />
+    </a>
+    <a href="https://github.com/niklas-schoeneberg/SchoenebergerBar/releases">
+      <img src="https://img.shields.io/github/v/release/niklas-schoeneberg/SchoenebergerBar?include_prereleases&label=Latest%20Beta%20Version&color=0e7490&style=for-the-badge" alt="Latest Beta Version" />
     </a>
     <a href="PLUGIN_MARKETPLACE.md">
       <img src="https://img.shields.io/badge/Plugins-1%20verf%C3%BCgbar-006666?style=for-the-badge" alt="Plugins: 1" />
     </a>
     <a href="#copyright-and-license">
       <img src="https://img.shields.io/badge/License-MIT-006666?style=for-the-badge" alt="License: MIT" />
+    </a>
+  </p>
+
+  <p>
+    <img src="https://visitor-badge.laobi.icu/badge?page_id=niklas-schoeneberg.SchoenebergerBar&left_color=004444&right_color=006666&left_text=Views" alt="Views" />
+    <a href="https://github.com/niklas-schoeneberg/SchoenebergerBar/stargazers" title="Klicken zum Bewerten mit einem GitHub-Stern">
+      <img src="https://img.shields.io/github/stars/niklas-schoeneberg/SchoenebergerBar?label=%E2%98%85%E2%98%85%E2%98%85%E2%98%85%E2%98%85%20Stars&color=006666&style=flat" alt="Stars" />
+    </a>
+    <a href="https://github.com/niklas-schoeneberg/SchoenebergerBar/releases">
+      <img src="https://img.shields.io/github/downloads/niklas-schoeneberg/SchoenebergerBar/total?label=Downloads&color=006666&style=flat" alt="Downloads" />
     </a>
   </p>
 </div>
