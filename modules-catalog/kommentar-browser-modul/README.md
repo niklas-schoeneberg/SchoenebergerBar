@@ -1,6 +1,6 @@
 # Modul: Web-Kommentare & Browser-Bridge
 
-Dieses **SchöneBar Erweiterungs-Modul** ergänzt die Seitenleiste um eine direkte Verbindung zu Chrome oder Vivaldi, um Webseiten zu kommentieren und Ansichten zu testen.
+Dieses **SchöneBar Erweiterungs-Modul** ergänzt die Seitenleiste um eine direkte Verbindung zu deinem Browser, um Webseiten zu kommentieren und Ansichten zu testen.
 
 ---
 
@@ -18,4 +18,4 @@ Dieses **SchöneBar Erweiterungs-Modul** ergänzt die Seitenleiste um eine direk
 1. Öffne in SchöneBar die **Einstellungen** (Doppelklick auf das Symbolleisten-Icon).
 2. Wechsle in den Reiter **Module**.
 3. Klicke bei **Web-Kommentare & Browser-Bridge** auf **Von GitHub installieren**.
-4. Klicke anschließend auf **Erweiterungs-Pfad kopieren** und lade den Ordner in Chrome (`chrome://extensions`) oder Vivaldi (`vivaldi://extensions`) im **Entwicklermodus** über **Entpackte Erweiterung laden**.
+4. Klicke anschließend auf **Erweiterungs-Pfad kopieren** und lade den Ordner in den Erweiterungen deines Browsers im **Entwicklermodus** über **Entpackte Erweiterung laden**.
