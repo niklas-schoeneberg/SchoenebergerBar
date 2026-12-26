@@ -113,6 +113,7 @@ class PluginHost {
     for (const [id, entry] of this.activePlugins.entries()) {
       if (!entry.manifest.sidebarEntry) continue;
       const settings = await this.storage.getPluginSettings(id, entry.manifest.settingsSchema || []);
+      if (settings.displayMode === 'manual') continue;
       let active = false;
       if (typeof entry.shouldActivate === 'function') {
         active = Boolean(await entry.shouldActivate(fgInfo, settings));
