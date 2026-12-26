@@ -1,0 +1,23 @@
+name: Neues Feature anfragen
+description: Schlage eine neue Funktion für SchöneBar oder ein neues Erweiterungs-Modul vor.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Kategorie
+      options:
+        - SchöneBar (Core)
+        - Neues Erweiterungs-Modul
+        - Bestehendes Modul
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Gewünschte Funktion
+      description: Beschreibe deine Idee und wofür sie dir im Alltag hilft.
+    validations:
+      required: true
