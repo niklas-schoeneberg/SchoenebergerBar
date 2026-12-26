@@ -56,7 +56,7 @@ class SidebarStorage {
         host = parsed.host || parsed.pathname || 'local-file';
       }
     } catch {
-      // Fallback to raw string
+
     }
     const cleaned = host
       .toLowerCase()
@@ -275,7 +275,7 @@ class SidebarStorage {
       origin = parsed.origin;
       pathname = parsed.pathname + parsed.search;
     } catch {
-      // ignore
+
     }
 
     const now = new Date().toISOString();
