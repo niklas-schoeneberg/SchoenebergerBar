@@ -21,11 +21,12 @@ contextBridge.exposeInMainWorld('sidebarAPI', {
   openSettingsPopup: () => ipcRenderer.invoke('app:open-settings-popup'),
   updateSettings: (partial) => ipcRenderer.invoke('settings:update', partial),
   closeSettings: () => ipcRenderer.invoke('settings:close'),
-  getModulesOverview: () => ipcRenderer.invoke('modules:get-overview'),
-  installModule: (moduleId) => ipcRenderer.invoke('modules:install', moduleId),
-  uninstallModule: (moduleId) => ipcRenderer.invoke('modules:uninstall', moduleId),
-  toggleModuleEnabled: (moduleId, enabled) =>
-    ipcRenderer.invoke('modules:toggle-enabled', { moduleId, enabled }),
+  getPluginsOverview: () => ipcRenderer.invoke('plugins:get-overview'),
+  installPlugin: (pluginId) => ipcRenderer.invoke('plugins:install', pluginId),
+  uninstallPlugin: (pluginId, category) =>
+    ipcRenderer.invoke('plugins:uninstall', { pluginId, category }),
+  togglePluginEnabled: (pluginId, enabled) =>
+    ipcRenderer.invoke('plugins:toggle-enabled', { pluginId, enabled }),
   copyText: (text) => ipcRenderer.invoke('app:copy-text', text),
   openPath: (targetPath) => ipcRenderer.invoke('app:open-path', targetPath),
   pickFile: () => ipcRenderer.invoke('bookmarks:pick-file'),
@@ -35,7 +36,10 @@ contextBridge.exposeInMainWorld('sidebarAPI', {
   deleteBookmark: (id) => ipcRenderer.invoke('bookmarks:delete', id),
   saveAllBookmarks: (items) => ipcRenderer.invoke('bookmarks:save-all', items),
   openBookmark: (item) => ipcRenderer.invoke('bookmarks:open', item),
-  checkForUpdates: () => ipcRenderer.invoke('app:check-updates'),
+  checkForUpdates: (showDialog) => ipcRenderer.invoke('app:check-updates', Boolean(showDialog)),
+  getPendingUpdate: () => ipcRenderer.invoke('app:get-pending-update'),
+  startInAppUpdate: () => ipcRenderer.invoke('app:start-in-app-update'),
+  closeUpdateDialog: () => ipcRenderer.invoke('app:close-update-dialog'),
   openFeedback: (payload) => ipcRenderer.invoke('app:open-feedback', payload),
   openIssuesPage: () => ipcRenderer.invoke('app:open-issues'),
   setPinnedOpen: (flag) => ipcRenderer.invoke('window:set-pinned-open', flag),
@@ -44,5 +48,10 @@ contextBridge.exposeInMainWorld('sidebarAPI', {
     const handler = (_event, payload) => callback(payload);
     ipcRenderer.on('state:update', handler);
     return () => ipcRenderer.removeListener('state:update', handler);
+  },
+  onUpdateProgress: (callback) => {
+    const handler = (_event, payload) => callback(payload);
+    ipcRenderer.on('update:progress', handler);
+    return () => ipcRenderer.removeListener('update:progress', handler);
   }
 });
