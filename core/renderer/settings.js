@@ -21,6 +21,8 @@ const el = {
   valAppVersion: document.getElementById('valAppVersion'),
   updateStatusText: document.getElementById('updateStatusText'),
   btnCheckUpdates: document.getElementById('btnCheckUpdates'),
+  rngSettingsOpacity: document.getElementById('rngSettingsOpacity'),
+  valSettingsOpacity: document.getElementById('valSettingsOpacity'),
   selMaterial: document.getElementById('selMaterial'),
   opacityCard: document.getElementById('opacityCard'),
   rngOpacity: document.getElementById('rngOpacity'),
@@ -81,6 +83,13 @@ el.tabButtons.forEach((btn) => {
 function applyState(state) {
   if (!state) return;
   currentState = state;
+
+  const settingsPct = Math.round((state.settingsOpacity ?? 0.88) * 100);
+  document.documentElement.style.setProperty('--settings-alpha', String(state.settingsOpacity ?? 0.88));
+  if (el.rngSettingsOpacity) {
+    el.rngSettingsOpacity.value = String(settingsPct);
+    el.valSettingsOpacity.textContent = String(settingsPct);
+  }
 
   el.chkAutostart.checked = Boolean(state.autostart);
   el.chkStartMinimized.checked = state.startMinimized !== false;
@@ -433,6 +442,14 @@ el.btnCheckUpdates.addEventListener('click', async () => {
   } else {
     el.updateStatusText.textContent = `v${res.currentVersion} · Kein neueres Release gefunden`;
   }
+});
+
+el.rngSettingsOpacity.addEventListener('input', () => {
+  el.valSettingsOpacity.textContent = el.rngSettingsOpacity.value;
+  document.documentElement.style.setProperty('--settings-alpha', String(Number(el.rngSettingsOpacity.value) / 100));
+});
+el.rngSettingsOpacity.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ settingsOpacity: Number(el.rngSettingsOpacity.value) / 100 });
 });
 
 el.selMaterial.addEventListener('change', () => {
