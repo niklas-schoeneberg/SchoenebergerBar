@@ -3,7 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const VALID_MODES = ['Privat', 'Arbeit'];
-const VALID_EFFECTS = ['solid', 'transparent', 'acrylic', 'mica'];
+const VALID_EFFECTS = ['solid', 'transparent', 'acrylic', 'glass'];
 
 class SidebarStorage {
   constructor(appRootDir) {
