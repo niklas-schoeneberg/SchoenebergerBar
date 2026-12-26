@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('sidebarAPI', {
   checkForUpdates: (showDialog) => ipcRenderer.invoke('app:check-updates', Boolean(showDialog)),
   getPendingUpdate: () => ipcRenderer.invoke('app:get-pending-update'),
   startInAppUpdate: () => ipcRenderer.invoke('app:start-in-app-update'),
+  applyUpdateAndRestart: () => ipcRenderer.invoke('app:apply-update-and-restart'),
   closeUpdateDialog: () => ipcRenderer.invoke('app:close-update-dialog'),
   openFeedback: (payload) => ipcRenderer.invoke('app:open-feedback', payload),
   openIssuesPage: () => ipcRenderer.invoke('app:open-issues'),
