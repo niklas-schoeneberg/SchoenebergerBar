@@ -7,10 +7,97 @@ const btnLater = document.getElementById('btnLater');
 const btnClose = document.getElementById('btnClose');
 const btnInstallNow = document.getElementById('btnInstallNow');
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatInline(escaped) {
+  return escaped
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+function renderMarkdownBlock(mdText) {
+  const lines = String(mdText || '').replace(/\r\n/g, '\n').split('\n');
+  let html = '';
+  let inList = false;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || /^<br\s*\/?>$/i.test(line)) {
+      if (inList) {
+        html += '</ul>';
+        inList = false;
+      }
+      continue;
+    }
+
+    const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
+    if (headingMatch) {
+      if (inList) {
+        html += '</ul>';
+        inList = false;
+      }
+      const level = headingMatch[1].length;
+      html += `<h${level + 1} class="rn-h">${formatInline(escapeHtml(headingMatch[2]))}</h${level + 1}>`;
+      continue;
+    }
+
+    const listMatch = line.match(/^[-*]\s+(.+)$/);
+    if (listMatch) {
+      if (!inList) {
+        html += '<ul class="rn-list">';
+        inList = true;
+      }
+      html += `<li>${formatInline(escapeHtml(listMatch[1]))}</li>`;
+      continue;
+    }
+
+    if (inList) {
+      html += '</ul>';
+      inList = false;
+    }
+    html += `<p class="rn-p">${formatInline(escapeHtml(line))}</p>`;
+  }
+
+  if (inList) html += '</ul>';
+  return html;
+}
+
+function renderReleaseNotes(rawNotes) {
+  const text = String(rawNotes || '').trim();
+  if (!text) {
+    notesBox.innerHTML = '<p class="rn-p">Neue Version auf GitHub verfügbar.</p>';
+    return;
+  }
+
+  const detailsRegex = /<details>\s*<summary>(?:<strong>)?([\s\S]*?)(?:<\/strong>)?<\/summary>([\s\S]*?)<\/details>/gi;
+  const matches = Array.from(text.matchAll(detailsRegex));
+
+  if (matches.length === 0) {
+    notesBox.innerHTML = renderMarkdownBlock(text);
+    return;
+  }
+
+  let out = '';
+  matches.forEach((m, idx) => {
+    const label = escapeHtml(m[1].replace(/<[^>]+>/g, '').trim());
+    const bodyHtml = renderMarkdownBlock(m[2]);
+    const openAttr = idx === 0 ? ' open' : '';
+    out += `<details class="rn-lang"${openAttr}><summary class="rn-summary">${label}</summary><div class="rn-lang-body">${bodyHtml}</div></details>`;
+  });
+  notesBox.innerHTML = out;
+}
+
 window.sidebarAPI.getPendingUpdate().then((info) => {
   if (!info) return;
   verSub.textContent = `v${info.currentVersion} → v${info.latestVersion}`;
-  notesBox.textContent = info.releaseNotes || 'Neue Version auf GitHub verfügbar.';
+  renderReleaseNotes(info.releaseNotes);
   if (!info.installerUrl) {
     btnInstallNow.textContent = 'Auf GitHub öffnen';
   }
