@@ -1034,11 +1034,13 @@ if (!gotLock) {
       }
     });
 
+    let downloadedInstallerPath = null;
+
     ipcMain.handle('app:start-in-app-update', async () => {
       if (!pendingUpdateInfo) return { ok: false, error: 'Keine Update-Daten' };
       if (!pendingUpdateInfo.installerUrl) {
         if (pendingUpdateInfo.releaseUrl) await shell.openExternal(pendingUpdateInfo.releaseUrl);
-        return { ok: true };
+        return { ok: true, external: true };
       }
       try {
         const res = await fetch(pendingUpdateInfo.installerUrl, {
@@ -1046,7 +1048,7 @@ if (!gotLock) {
         });
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
         const total = Number(res.headers.get('content-length')) || 0;
-        const destPath = path.join(app.getPath('temp'), pendingUpdateInfo.installerName || 'SchönebergerBar-Installer.exe');
+        const destPath = path.join(app.getPath('temp'), 'SchoenebergerBar-Update.exe');
         const ws = fs.createWriteStream(destPath);
         const reader = res.body.getReader();
         let loaded = 0;
@@ -1062,16 +1064,32 @@ if (!gotLock) {
           }
         }
         await new Promise((resolve) => ws.end(resolve));
+        downloadedInstallerPath = destPath;
         if (updateWindow && !updateWindow.isDestroyed()) {
-          updateWindow.webContents.send('update:progress', { percent: 100, statusText: 'Starte Installer…' });
+          updateWindow.webContents.send('update:progress', { percent: 100, statusText: 'Bereit', readyForRestart: true });
         }
-        await shell.openPath(destPath);
-        isQuitting = true;
-        setTimeout(() => app.quit(), 400);
-        return { ok: true };
+        return { ok: true, readyForRestart: true };
       } catch (err) {
         return { ok: false, error: err.message };
       }
+    });
+
+    ipcMain.handle('app:apply-update-and-restart', async () => {
+      if (!downloadedInstallerPath) return { ok: false, error: 'Kein Update geladen' };
+      const pid = process.pid;
+      const installer = downloadedInstallerPath.replace(/'/g, "''");
+      const exePath = process.execPath.replace(/'/g, "''");
+      const argsPart = app.isPackaged ? '' : ` -ArgumentList '${APP_INSTALL_DIR.replace(/'/g, "''")}'`;
+      const psCmd = `Wait-Process -Id ${pid} -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 300; Start-Process -FilePath '${installer}' -ArgumentList '/S' -Wait; Start-Process -FilePath '${exePath}'${argsPart}; Remove-Item -Path '${installer}' -Force -ErrorAction SilentlyContinue`;
+      const child = spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psCmd], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true
+      });
+      child.unref();
+      isQuitting = true;
+      app.quit();
+      return { ok: true };
     });
 
     setTimeout(() => {
