@@ -126,16 +126,16 @@
               <option value="acrylic">Acryl</option>
               <option value="glass">Glass</option>
               <option value="transparent">Transparenz</option>
-              <option value="solid">Farbe</option>
+              <option value="solid">Volltonfarbe</option>
             </select>
           </div>
 
           <div class="setting-card" id="opacityCard">
             <div class="setting-info">
-              <span class="setting-title">Effekt Stärke (<span id="valOpacity">18</span>%)</span>
-              <span class="setting-desc">Intensität des Glas-/Acryl-Effekts bis 200 % (bei Farbe ausgeblendet).</span>
+              <span class="setting-title">Effekt-Intensität (<span id="valOpacity">78</span>%)</span>
+              <span class="setting-desc">Steuert Weichzeichner, Sättigung, Rausch-Textur und Deckkraft.</span>
             </div>
-            <input type="range" id="rngOpacity" min="5" max="200" step="5" value="18">
+            <input type="range" id="rngOpacity" min="0" max="100" step="1" value="78">
           </div>
 
           <div class="setting-card">
@@ -159,10 +159,10 @@
 
               <div class="setting-card">
                 <div class="setting-info">
-                  <span class="setting-title">Farbsättigung (<span id="valSaturation">75</span>%)</span>
-                  <span class="setting-desc">Anteil der ausgewählten Akzentfarbe im Effekt (0% = neutral dunkel).</span>
+                  <span class="setting-title">Akzentanteil (<span id="valSaturation">22</span>%)</span>
+                  <span class="setting-desc">Steuert die Deckkraft bzw. den Anteil der gewählten Akzentfarbe im Hintergrund.</span>
                 </div>
-                <input type="range" id="rngSaturation" min="0" max="100" step="5" value="75">
+                <input type="range" id="rngSaturation" min="0" max="100" step="1" value="22">
               </div>
             </div>
           </details>

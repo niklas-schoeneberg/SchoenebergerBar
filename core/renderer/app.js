@@ -47,32 +47,43 @@ function renderState(state) {
   currentState = state;
   const rootStyle = document.documentElement.style;
   const [ar, ag, ab] = hexToChannels(state.accentColor);
-  const satRatio = Math.min(100, Math.max(0, state.saturation ?? 75)) / 100;
-  const er = Math.round(10 * (1 - satRatio) + ar * satRatio);
-  const eg = Math.round(12 * (1 - satRatio) + ag * satRatio);
-  const eb = Math.round(14 * (1 - satRatio) + ab * satRatio);
+  const accentFactor = Math.min(100, Math.max(0, state.saturation ?? 22)) / 100;
+  const intensity = Math.min(1, Math.max(0, typeof state.glassOpacity === 'number' ? state.glassOpacity : 0.78));
+  const mat = state.material || 'acrylic';
+
+  const mr = Math.round(14 * (1 - accentFactor) + ar * accentFactor);
+  const mg = Math.round(18 * (1 - accentFactor) + ag * accentFactor);
+  const mb = Math.round(22 * (1 - accentFactor) + ab * accentFactor);
 
   rootStyle.setProperty('--accent-rgb', `${ar}, ${ag}, ${ab}`);
-  rootStyle.setProperty('--effect-rgb', `${er}, ${eg}, ${eb}`);
+  rootStyle.setProperty('--effect-rgb', mat === 'solid' ? `${mr}, ${mg}, ${mb}` : `${ar}, ${ag}, ${ab}`);
 
-  const mat = state.material || 'acrylic';
-  const strength = Math.min(2, Math.max(0.05, typeof state.glassOpacity === 'number' ? state.glassOpacity : 0.18));
-
-  let alpha = 1;
+  let alpha = +(0.12 + accentFactor * 0.65).toFixed(3);
   let blur = '0px';
-  if (mat === 'acrylic') {
-    alpha = +(0.04 + Math.min(1, strength) * 0.28 + Math.max(0, strength - 1) * 0.22).toFixed(3);
-    blur = `${Math.round(strength * 40)}px`;
-  } else if (mat === 'glass') {
-    alpha = +(0.03 + Math.min(1, strength) * 0.22 + Math.max(0, strength - 1) * 0.18).toFixed(3);
-    blur = `${Math.round(strength * 36)}px`;
+  let sat = '100%';
+  let noiseOpacity = '0';
+  let borderColor = `rgba(255, 255, 255, ${(0.08 + intensity * 0.24).toFixed(3)})`;
+
+  if (mat === 'glass') {
+    blur = `${(intensity * 28).toFixed(1)}px`;
+    sat = `${Math.round(100 + intensity * 80)}%`;
+    borderColor = `rgba(255, 255, 255, ${(0.1 + intensity * 0.28).toFixed(3)})`;
+  } else if (mat === 'acrylic') {
+    blur = `${(intensity * 40).toFixed(1)}px`;
+    sat = `${Math.round(115 + intensity * 100)}%`;
+    noiseOpacity = (intensity * 0.85).toFixed(2);
+    borderColor = `rgba(255, 255, 255, ${(0.08 + intensity * 0.22).toFixed(3)})`;
+  } else if (mat === 'solid') {
+    alpha = +(0.60 + intensity * 0.40).toFixed(3);
   } else if (mat === 'transparent') {
-    alpha = +(0.04 + Math.min(1, strength) * 0.36 + Math.max(0, strength - 1) * 0.28).toFixed(3);
-    blur = `${Math.round(strength * 10)}px`;
+    alpha = +(0.08 + accentFactor * 0.65 + intensity * 0.15).toFixed(3);
   }
 
   rootStyle.setProperty('--glass-alpha', String(alpha));
   rootStyle.setProperty('--glass-blur', blur);
+  rootStyle.setProperty('--glass-sat', sat);
+  rootStyle.setProperty('--noise-opacity', noiseOpacity);
+  rootStyle.setProperty('--glass-border', borderColor);
   document.documentElement.dataset.material = mat;
 
   el.btnPin.classList.toggle('active', Boolean(state.pinnedOpen));

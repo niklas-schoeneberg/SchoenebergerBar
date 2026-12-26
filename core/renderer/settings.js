@@ -138,9 +138,9 @@ function applyState(state) {
 
   const mat = state.material || 'acrylic';
   el.selMaterial.value = mat;
-  el.opacityCard.hidden = mat === 'solid';
+  el.opacityCard.hidden = false;
 
-  const pct = Math.round((state.glassOpacity ?? 0.18) * 100);
+  const pct = Math.round((state.glassOpacity ?? 0.78) * 100);
   el.rngOpacity.value = String(pct);
   el.valOpacity.textContent = String(pct);
 
@@ -150,7 +150,7 @@ function applyState(state) {
   el.clrAccent.value = state.accentColor || '#006666';
   el.valAccent.textContent = state.accentColor || '#006666';
 
-  const sat = Math.min(100, Math.max(0, state.saturation ?? 75));
+  const sat = Math.min(100, Math.max(0, state.saturation ?? 22));
   el.rngSaturation.value = String(sat);
   el.valSaturation.textContent = String(sat);
 
@@ -560,7 +560,7 @@ el.rngSettingsOpacity.addEventListener('change', () => {
 
 el.selMaterial.addEventListener('change', () => {
   const mat = el.selMaterial.value;
-  el.opacityCard.hidden = mat === 'solid';
+  el.opacityCard.hidden = false;
   window.sidebarAPI.updateSettings({ material: mat });
 });
 el.rngOpacity.addEventListener('input', () => {
