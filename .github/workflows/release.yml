@@ -1,4 +1,4 @@
-name: Build & Release SchöneBar
+name: Build & Release SchönebergerBar
 
 on:
   push:
@@ -27,6 +27,11 @@ jobs:
 
       - name: Windows-Installer (.exe) bauen
         working-directory: core
+        run: npx electron-builder --win nsis --publish never
+
+      - name: GitHub Release erstellen
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx electron-builder --win nsis --publish always
+        run: |
+          gh release create "${{ github.ref_name }}" "dist/SchönebergerBar-Installer.exe" --title "SchönebergerBar ${{ github.ref_name }}" --generate-notes
