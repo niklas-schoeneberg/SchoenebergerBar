@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "repository": "niklas-schoeneberg/SchoeneBar",
+  "modules": [
+    {
+      "id": "kommentar-browser-modul",
+      "name": "Web-Kommentare & Browser-Bridge",
+      "version": "1.0.0",
+      "author": "Niklas Schöneberg",
+      "description": "Element-Kommentierung auf Webseiten, getrennte Privat/Arbeit-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) sowie die Chrome/Vivaldi-Erweiterung.",
+      "githubPath": "modules-catalog/kommentar-browser-modul",
+      "files": [
+        "module.json",
+        "README.md",
+        "chrome-extension/manifest.json",
+        "chrome-extension/background.js",
+        "chrome-extension/content.js",
+        "chrome-extension/content.css",
+        "chrome-extension/icons/icon-16.png",
+        "chrome-extension/icons/icon-48.png",
+        "chrome-extension/icons/icon-128.png"
+      ],
+      "hasBrowserExtension": true
+    }
+  ]
+}
