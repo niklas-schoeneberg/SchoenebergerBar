@@ -1,7 +1,7 @@
 # SchönebergerBar Plugin-Marketplace
 
 <details>
-<summary><strong>🇩🇪 Deutsch</strong></summary>
+<summary><strong>DE · Deutsch</strong></summary>
 
 <br />
 
@@ -19,7 +19,7 @@ Jedes Plugin lässt sich direkt in SchönebergerBar unter **Einstellungen → Pl
 </details>
 
 <details>
-<summary><strong>🇬🇧 English</strong></summary>
+<summary><strong>EN · English</strong></summary>
 
 <br />
 
