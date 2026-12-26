@@ -97,11 +97,51 @@ public class FgWin {
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
   [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hWnd);
+  [StructLayout(LayoutKind.Sequential)]
+  public struct AccentPolicy {
+    public int AccentState;
+    public int AccentFlags;
+    public uint GradientColor;
+    public int AnimationId;
+  }
+  [StructLayout(LayoutKind.Sequential)]
+  public struct WindowCompositionAttributeData {
+    public int Attribute;
+    public IntPtr Data;
+    public int SizeOfData;
+  }
+  [DllImport("user32.dll")] public static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
+  public static void SetBlur(long hwndVal, int state, uint gradientColor) {
+    IntPtr hwnd = new IntPtr(hwndVal);
+    AccentPolicy accent = new AccentPolicy();
+    accent.AccentState = state;
+    accent.AccentFlags = 2;
+    accent.GradientColor = gradientColor;
+    int size = Marshal.SizeOf(accent);
+    IntPtr ptr = Marshal.AllocHGlobal(size);
+    Marshal.StructureToPtr(accent, ptr, false);
+    WindowCompositionAttributeData data = new WindowCompositionAttributeData();
+    data.Attribute = 19;
+    data.SizeOfData = size;
+    data.Data = ptr;
+    SetWindowCompositionAttribute(hwnd, ref data);
+    Marshal.FreeHGlobal(ptr);
+  }
 }
 "@
 while ($true) {
   $line = [Console]::In.ReadLine()
   if ($null -eq $line) { break }
+  if ($line.StartsWith("b|")) {
+    try {
+      $parts = $line.Split("|")
+      $hwndVal = [int64]$parts[1]
+      $st = [int]$parts[2]
+      $grad = [uint32]$parts[3]
+      [FgWin]::SetBlur($hwndVal, $st, $grad)
+    } catch {}
+    continue
+  }
   try {
     $hwnd = [FgWin]::GetForegroundWindow()
     $pidOut = [uint32]0
@@ -123,6 +163,31 @@ while ($true) {
     stdio: ['pipe', 'pipe', 'ignore'],
     windowsHide: true
   });
+}
+
+function getHwndLong(win) {
+  if (!win || win.isDestroyed()) return '0';
+  const buf = win.getNativeWindowHandle();
+  if (buf.length >= 8) return buf.readBigInt64LE(0).toString();
+  return String(buf.readInt32LE(0));
+}
+
+function applyWindowBackdrop(win, effect) {
+  if (!win || win.isDestroyed()) return;
+  if (!fgWatcher || fgWatcher.killed || !fgWatcher.stdin.writable) return;
+  let state = 0;
+  let grad = 0;
+  if (effect === 'acrylic') {
+    state = 4;
+    grad = 0x01000000;
+  } else if (effect === 'glass') {
+    state = 3;
+    grad = 0;
+  }
+  const hwndStr = getHwndLong(win);
+  if (hwndStr !== '0') {
+    fgWatcher.stdin.write(`b|${hwndStr}|${state}|${grad}\n`);
+  }
 }
 
 function getForegroundWindowInfo() {
@@ -450,13 +515,12 @@ async function createWindow() {
     minWidth: 48,
     maxWidth: 110,
     frame: false,
-    transparent: false,
+    transparent: true,
     backgroundColor: '#00000000',
-    backgroundMaterial: mapBackgroundMaterial(config.material),
     alwaysOnTop: true,
     skipTaskbar: true,
     resizable: true,
-    hasShadow: true,
+    hasShadow: false,
     show: false,
     title: 'SchönebergerBar',
     icon: path.join(APP_INSTALL_DIR, 'assets', 'app-icon-inverted.png'),
@@ -465,6 +529,16 @@ async function createWindow() {
       contextIsolation: true,
       nodeIntegration: false
     }
+  });
+
+  mainWindow.once('ready-to-show', () => {
+    applyWindowBackdrop(mainWindow, config.material);
+    setTimeout(() => applyWindowBackdrop(mainWindow, runtimeState.material), 600);
+    setTimeout(() => applyWindowBackdrop(mainWindow, runtimeState.material), 1500);
+  });
+
+  mainWindow.on('show', () => {
+    applyWindowBackdrop(mainWindow, runtimeState.material);
   });
 
   mainWindow.on('close', (e) => {
@@ -673,10 +747,7 @@ if (!gotLock) {
 
       if (mainWindow && !mainWindow.isDestroyed()) {
         if (partial?.material) {
-          try {
-            mainWindow.setBackgroundMaterial(mapBackgroundMaterial(saved.material));
-          } catch {
-          }
+          applyWindowBackdrop(mainWindow, saved.material);
         }
         if (prevDock !== saved.dockSide || prevWidth !== saved.width) {
           const workArea = getTargetWorkArea();

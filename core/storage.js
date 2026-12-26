@@ -54,7 +54,7 @@ class SidebarStorage {
       const rawWidth = Number.isFinite(parsed.width) ? parsed.width : 52;
       const width = Math.min(110, Math.max(48, rawWidth));
       const rawOpacity = Number.isFinite(parsed.glassOpacity) ? parsed.glassOpacity : 0.18;
-      const glassOpacity = Math.min(1, Math.max(0.05, rawOpacity));
+      const glassOpacity = Math.min(2, Math.max(0.05, rawOpacity));
       const rawSettingsOpacity = Number.isFinite(parsed.settingsOpacity) ? parsed.settingsOpacity : 0.88;
       const settingsOpacity = Math.min(0.98, Math.max(0.2, rawSettingsOpacity));
       const saturation = Number.isFinite(parsed.saturation)
