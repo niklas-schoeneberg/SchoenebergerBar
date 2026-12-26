@@ -36,6 +36,8 @@ contextBridge.exposeInMainWorld('sidebarAPI', {
   saveAllBookmarks: (items) => ipcRenderer.invoke('bookmarks:save-all', items),
   openBookmark: (item) => ipcRenderer.invoke('bookmarks:open', item),
   checkForUpdates: () => ipcRenderer.invoke('app:check-updates'),
+  openFeedback: (payload) => ipcRenderer.invoke('app:open-feedback', payload),
+  openIssuesPage: () => ipcRenderer.invoke('app:open-issues'),
   setPinnedOpen: (flag) => ipcRenderer.invoke('window:set-pinned-open', flag),
   hideToTray: () => ipcRenderer.invoke('window:hide'),
   onStateUpdate: (callback) => {
