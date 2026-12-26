@@ -55,7 +55,6 @@ const el = {
   editorList: document.getElementById('editorList'),
   btnClearBookmarks: document.getElementById('btnClearBookmarks'),
   btnRefreshPlugins: document.getElementById('btnRefreshPlugins'),
-  catalogSourcePill: document.getElementById('catalogSourcePill'),
   installedPluginsList: document.getElementById('installedPluginsList'),
   installablePluginsList: document.getElementById('installablePluginsList'),
   fbTypeBug: document.getElementById('fbTypeBug'),
@@ -138,9 +137,9 @@ function applyState(state) {
 
   const mat = state.material || 'acrylic';
   el.selMaterial.value = mat;
-  el.opacityCard.hidden = mat === 'solid';
+  el.opacityCard.hidden = false;
 
-  const pct = Math.round((state.glassOpacity ?? 0.18) * 100);
+  const pct = Math.round((state.glassOpacity ?? 0.78) * 100);
   el.rngOpacity.value = String(pct);
   el.valOpacity.textContent = String(pct);
 
@@ -150,7 +149,7 @@ function applyState(state) {
   el.clrAccent.value = state.accentColor || '#006666';
   el.valAccent.textContent = state.accentColor || '#006666';
 
-  const sat = Math.min(100, Math.max(0, state.saturation ?? 75));
+  const sat = Math.min(100, Math.max(0, state.saturation ?? 22));
   el.rngSaturation.value = String(sat);
   el.valSaturation.textContent = String(sat);
 
@@ -189,16 +188,7 @@ function applyState(state) {
 }
 
 async function loadPluginsOverview() {
-  el.catalogSourcePill.textContent = 'Lade…';
   const overview = await window.sidebarAPI.getPluginsOverview();
-
-  el.catalogSourcePill.textContent =
-    overview.source === 'github'
-      ? 'GitHub Live'
-      : overview.source === 'cache'
-      ? 'Zwischenspeicher'
-      : 'Offline';
-
   renderInstalledPlugins(overview.installed || []);
   renderInstallablePlugins(overview.installable || []);
 }
@@ -560,7 +550,7 @@ el.rngSettingsOpacity.addEventListener('change', () => {
 
 el.selMaterial.addEventListener('change', () => {
   const mat = el.selMaterial.value;
-  el.opacityCard.hidden = mat === 'solid';
+  el.opacityCard.hidden = false;
   window.sidebarAPI.updateSettings({ material: mat });
 });
 el.rngOpacity.addEventListener('input', () => {
