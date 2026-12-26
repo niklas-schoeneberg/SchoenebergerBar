@@ -19,7 +19,7 @@
 ---
 
 <details>
-<summary><strong>🇩🇪 Deutsch</strong></summary>
+<summary><strong>DE · Deutsch</strong></summary>
 
 <br />
 
@@ -66,7 +66,7 @@ Alle verfügbaren Plugins und Kategorien findest du im **[Plugin-Marketplace](PL
 </details>
 
 <details>
-<summary><strong>🇬🇧 English</strong></summary>
+<summary><strong>EN · English</strong></summary>
 
 <br />
 
