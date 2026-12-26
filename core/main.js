@@ -53,6 +53,7 @@ const runtimeState = {
   accentColor: '#006666',
   saturation: 165,
   glassOpacity: 0.18,
+  settingsOpacity: 0.88,
   revealDelayMs: 60,
   hideDelayMs: 220,
   activeSurface: 'bookmarks',
@@ -602,6 +603,7 @@ async function createWindow() {
   runtimeState.accentColor = config.accentColor;
   runtimeState.saturation = config.saturation;
   runtimeState.glassOpacity = config.glassOpacity;
+  runtimeState.settingsOpacity = config.settingsOpacity;
   runtimeState.revealDelayMs = config.revealDelayMs;
   runtimeState.hideDelayMs = config.hideDelayMs;
   runtimeState.width = config.width;
@@ -841,6 +843,7 @@ if (!gotLock) {
       runtimeState.accentColor = saved.accentColor;
       runtimeState.saturation = saved.saturation;
       runtimeState.glassOpacity = saved.glassOpacity;
+      runtimeState.settingsOpacity = saved.settingsOpacity;
       runtimeState.revealDelayMs = saved.revealDelayMs;
       runtimeState.hideDelayMs = saved.hideDelayMs;
       runtimeState.width = saved.width;
