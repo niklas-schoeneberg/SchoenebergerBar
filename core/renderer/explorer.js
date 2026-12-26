@@ -88,7 +88,6 @@ async function renderView() {
     return;
   }
 
-  // Subpage: comments for selectedSite
   el.subpageBar.hidden = false;
   el.subpageSiteName.textContent = selectedSite;
   el.headerTitle.textContent = selectedSite;
