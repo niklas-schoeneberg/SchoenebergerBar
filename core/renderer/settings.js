@@ -1,0 +1,506 @@
+const TYPE_LABELS = {
+  file: 'Datei',
+  folder: 'Windows-Ordner',
+  link: 'Link / URL',
+  group: 'Lesezeichen-Gruppe',
+  separator: 'Trennlinie'
+};
+
+let currentState = null;
+let inlineMode = null;
+let dragSourceId = null;
+
+const el = {
+  btnClose: document.getElementById('btnClose'),
+  tabButtons: Array.from(document.querySelectorAll('.tab-btn')),
+  tabPanels: Array.from(document.querySelectorAll('.tab-panel')),
+  // General
+  chkAutostart: document.getElementById('chkAutostart'),
+  chkStartMinimized: document.getElementById('chkStartMinimized'),
+  selDockSide: document.getElementById('selDockSide'),
+  rngWidth: document.getElementById('rngWidth'),
+  valWidth: document.getElementById('valWidth'),
+  rngOpacity: document.getElementById('rngOpacity'),
+  valOpacity: document.getElementById('valOpacity'),
+  valAppVersion: document.getElementById('valAppVersion'),
+  updateStatusText: document.getElementById('updateStatusText'),
+  btnCheckUpdates: document.getElementById('btnCheckUpdates'),
+  // Behavior
+  chkAutoReveal: document.getElementById('chkAutoReveal'),
+  chkPinnedOpen: document.getElementById('chkPinnedOpen'),
+  rngRevealDelay: document.getElementById('rngRevealDelay'),
+  valRevealDelay: document.getElementById('valRevealDelay'),
+  rngHideDelay: document.getElementById('rngHideDelay'),
+  valHideDelay: document.getElementById('valHideDelay'),
+  selCommentTrigger: document.getElementById('selCommentTrigger'),
+  // Sidebar Editor
+  edAddFile: document.getElementById('edAddFile'),
+  edAddFolder: document.getElementById('edAddFolder'),
+  edAddLink: document.getElementById('edAddLink'),
+  edAddGroup: document.getElementById('edAddGroup'),
+  edAddSep: document.getElementById('edAddSep'),
+  edInlineForm: document.getElementById('edInlineForm'),
+  edInlineName: document.getElementById('edInlineName'),
+  edInlineTarget: document.getElementById('edInlineTarget'),
+  edInlineSave: document.getElementById('edInlineSave'),
+  edInlineCancel: document.getElementById('edInlineCancel'),
+  editorList: document.getElementById('editorList'),
+  // Modules
+  btnRefreshModules: document.getElementById('btnRefreshModules'),
+  catalogSourcePill: document.getElementById('catalogSourcePill'),
+  installedModulesList: document.getElementById('installedModulesList'),
+  installableModulesList: document.getElementById('installableModulesList')
+};
+
+el.tabButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.tab;
+    el.tabButtons.forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    el.tabPanels.forEach((p) => {
+      p.hidden = p.id !== `panel-${target}`;
+    });
+    if (target === 'modules') loadModulesOverview();
+  });
+});
+
+function applyState(state) {
+  if (!state) return;
+  currentState = state;
+
+  el.chkAutostart.checked = Boolean(state.autostart);
+  el.chkStartMinimized.checked = state.startMinimized !== false;
+  el.selDockSide.value = state.dockSide === 'left' ? 'left' : 'right';
+  el.rngWidth.value = String(state.width || 82);
+  el.valWidth.textContent = String(state.width || 82);
+  const pct = Math.round((state.glassOpacity ?? 0.18) * 100);
+  el.rngOpacity.value = String(pct);
+  el.valOpacity.textContent = String(pct);
+  if (state.appVersion) el.valAppVersion.textContent = state.appVersion;
+
+  el.chkAutoReveal.checked = state.autoReveal !== false;
+  el.chkPinnedOpen.checked = Boolean(state.pinnedOpen);
+  el.rngRevealDelay.value = String(state.revealDelayMs ?? 60);
+  el.valRevealDelay.textContent = String(state.revealDelayMs ?? 60);
+  el.rngHideDelay.value = String(state.hideDelayMs ?? 220);
+  el.valHideDelay.textContent = String(state.hideDelayMs ?? 220);
+  el.selCommentTrigger.value = state.commentTrigger || 'maximized-browser';
+
+  renderEditorList(state.bookmarks || []);
+
+  const modulesPanel = document.getElementById('panel-modules');
+  if (modulesPanel && !modulesPanel.hidden) {
+    loadModulesOverview();
+  }
+}
+
+async function loadModulesOverview() {
+  el.catalogSourcePill.textContent = 'Lade…';
+  const overview = await window.sidebarAPI.getModulesOverview();
+
+  el.catalogSourcePill.textContent =
+    overview.source === 'github'
+      ? 'GitHub Live'
+      : overview.source === 'cache'
+      ? 'Zwischenspeicher'
+      : 'Offline';
+
+  renderInstalledModules(overview.installed || []);
+  renderInstallableModules(overview.installable || []);
+}
+
+function renderInstalledModules(installed) {
+  el.installedModulesList.innerHTML = '';
+  if (!installed.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-editor';
+    empty.textContent = 'Keine Module installiert. SchöneBar läuft komplett standalone.';
+    el.installedModulesList.appendChild(empty);
+    return;
+  }
+
+  installed.forEach((mod) => {
+    const card = document.createElement('div');
+    card.className = 'module-card';
+
+    const top = document.createElement('div');
+    top.className = 'module-card-top';
+
+    const meta = document.createElement('div');
+    meta.className = 'module-card-meta';
+    meta.innerHTML = `
+      <div class="module-title-row">
+        <span class="setting-title">${mod.name}</span>
+        <span class="module-ver">v${mod.version}</span>
+      </div>
+      <span class="setting-desc">${mod.description || ''}</span>
+    `;
+
+    const actions = document.createElement('div');
+    actions.className = 'module-actions';
+
+    if (mod.id === 'kommentar-browser-modul') {
+      const toggle = document.createElement('input');
+      toggle.type = 'checkbox';
+      toggle.checked = Boolean(currentState?.commentModuleEnabled);
+      toggle.title = 'Modul aktivieren / deaktivieren';
+      toggle.addEventListener('change', () => {
+        window.sidebarAPI.toggleModuleEnabled(mod.id, toggle.checked);
+      });
+      actions.appendChild(toggle);
+    }
+
+    if (mod.updateAvailable) {
+      const updBtn = document.createElement('button');
+      updBtn.className = 'tool-btn primary';
+      updBtn.textContent = `Update v${mod.latestVersion}`;
+      updBtn.addEventListener('click', async () => {
+        updBtn.disabled = true;
+        updBtn.textContent = 'Lädt…';
+        await window.sidebarAPI.installModule(mod.id);
+        await loadModulesOverview();
+      });
+      actions.appendChild(updBtn);
+    }
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'tool-btn';
+    delBtn.textContent = 'Entfernen';
+    delBtn.addEventListener('click', async () => {
+      await window.sidebarAPI.uninstallModule(mod.id);
+      await loadModulesOverview();
+    });
+    actions.appendChild(delBtn);
+
+    top.append(meta, actions);
+    card.appendChild(top);
+
+    if (mod.id === 'kommentar-browser-modul') {
+      const sub = document.createElement('div');
+      sub.className = 'module-subpanel';
+
+      const statusRow = document.createElement('div');
+      statusRow.className = 'module-subrow';
+      const isEnabled = Boolean(currentState?.commentModuleEnabled);
+      const isConn = Boolean(currentState?.connected);
+      const statusText = !isEnabled
+        ? 'Deaktiviert (Standalone)'
+        : isConn
+        ? `Verbunden (${currentState?.activeTab?.siteFolder || 'Browser'})`
+        : 'Aktiv (:48721) · Warte auf Erweiterung';
+      statusRow.innerHTML = `
+        <span>Browser-Erweiterung:</span>
+        <span class="status-badge ${isConn ? 'ok' : ''}">${statusText}</span>
+      `;
+      sub.appendChild(statusRow);
+
+      if (mod.extensionPath) {
+        const extRow = document.createElement('div');
+        extRow.className = 'module-subrow';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'tool-btn';
+        copyBtn.textContent = 'Erweiterungs-Pfad kopieren';
+        copyBtn.addEventListener('click', async () => {
+          await window.sidebarAPI.copyText(mod.extensionPath);
+          copyBtn.textContent = 'Kopiert!';
+          setTimeout(() => {
+            copyBtn.textContent = 'Erweiterungs-Pfad kopieren';
+          }, 1500);
+        });
+
+        const openBtn = document.createElement('button');
+        openBtn.className = 'tool-btn';
+        openBtn.textContent = 'Ordner öffnen';
+        openBtn.addEventListener('click', () => window.sidebarAPI.openPath(mod.extensionPath));
+
+        extRow.append(copyBtn, openBtn);
+        sub.appendChild(extRow);
+      }
+
+      card.appendChild(sub);
+    }
+
+    el.installedModulesList.appendChild(card);
+  });
+}
+
+function renderInstallableModules(installable) {
+  el.installableModulesList.innerHTML = '';
+  if (!installable.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-editor';
+    empty.textContent = 'Alle verfügbaren GitHub-Module sind bereits installiert.';
+    el.installableModulesList.appendChild(empty);
+    return;
+  }
+
+  installable.forEach((mod) => {
+    const card = document.createElement('div');
+    card.className = 'module-card';
+
+    const top = document.createElement('div');
+    top.className = 'module-card-top';
+
+    const meta = document.createElement('div');
+    meta.className = 'module-card-meta';
+    meta.innerHTML = `
+      <div class="module-title-row">
+        <span class="setting-title">${mod.name}</span>
+        <span class="module-ver">v${mod.version}</span>
+      </div>
+      <span class="setting-desc">${mod.description || ''}</span>
+    `;
+
+    const installBtn = document.createElement('button');
+    installBtn.className = 'tool-btn primary';
+    installBtn.textContent = 'Von GitHub installieren';
+    installBtn.addEventListener('click', async () => {
+      installBtn.disabled = true;
+      installBtn.textContent = 'Installiere…';
+      try {
+        await window.sidebarAPI.installModule(mod.id);
+        await loadModulesOverview();
+      } catch (err) {
+        installBtn.disabled = false;
+        installBtn.textContent = 'Fehler – erneut';
+      }
+    });
+
+    top.append(meta, installBtn);
+    card.appendChild(top);
+    el.installableModulesList.appendChild(card);
+  });
+}
+
+function renderEditorList(items) {
+  el.editorList.innerHTML = '';
+  if (!items.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-editor';
+    empty.textContent = 'Noch keine Einträge. Füge oben Dateien, Ordner, Links oder Trennlinien hinzu.';
+    el.editorList.appendChild(empty);
+    return;
+  }
+
+  const groups = items.filter((i) => i.type === 'group');
+
+  items.forEach((item, index) => {
+    const row = document.createElement('div');
+    row.className = `editor-item${item.parentId ? ' child' : ''}`;
+    row.draggable = true;
+    row.dataset.id = item.id;
+
+    row.addEventListener('dragstart', () => {
+      dragSourceId = item.id;
+      row.classList.add('dragging');
+    });
+    row.addEventListener('dragend', () => {
+      dragSourceId = null;
+      row.classList.remove('dragging');
+      Array.from(el.editorList.children).forEach((c) => c.classList.remove('drag-over'));
+    });
+    row.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (dragSourceId && dragSourceId !== item.id) row.classList.add('drag-over');
+    });
+    row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+    row.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      row.classList.remove('drag-over');
+      if (!dragSourceId || dragSourceId === item.id) return;
+      const list = [...(currentState?.bookmarks || [])];
+      const fromIdx = list.findIndex((x) => x.id === dragSourceId);
+      const toIdx = list.findIndex((x) => x.id === item.id);
+      if (fromIdx === -1 || toIdx === -1) return;
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      await window.sidebarAPI.saveAllBookmarks(list);
+    });
+
+    const main = document.createElement('div');
+    main.className = 'item-main';
+    const title = document.createElement('span');
+    title.className = 'item-title';
+    title.textContent = item.type === 'separator' ? '── Trennlinie ──' : item.label || '(Ohne Titel)';
+    const sub = document.createElement('span');
+    sub.className = 'item-sub';
+    sub.textContent = item.target ? `${TYPE_LABELS[item.type]} · ${item.target}` : TYPE_LABELS[item.type];
+    main.append(title, sub);
+
+    const actions = document.createElement('div');
+    actions.className = 'item-actions';
+
+    if (item.type !== 'group' && item.type !== 'separator' && groups.length > 0) {
+      const grpSel = document.createElement('select');
+      grpSel.className = 'group-sel';
+      grpSel.title = 'Gruppe zuordnen';
+      const noneOpt = document.createElement('option');
+      noneOpt.value = '';
+      noneOpt.textContent = 'Ebene 0';
+      grpSel.appendChild(noneOpt);
+      groups.forEach((g) => {
+        const opt = document.createElement('option');
+        opt.value = g.id;
+        opt.textContent = g.label || 'Gruppe';
+        if (item.parentId === g.id) opt.selected = true;
+        grpSel.appendChild(opt);
+      });
+      grpSel.addEventListener('change', async () => {
+        await window.sidebarAPI.updateBookmark(item.id, { parentId: grpSel.value || null });
+      });
+      actions.appendChild(grpSel);
+    }
+
+    const upBtn = document.createElement('button');
+    upBtn.className = 'mini-act';
+    upBtn.textContent = '↑';
+    upBtn.disabled = index === 0;
+    upBtn.addEventListener('click', async () => {
+      if (index === 0) return;
+      const list = [...(currentState?.bookmarks || [])];
+      [list[index - 1], list[index]] = [list[index], list[index - 1]];
+      await window.sidebarAPI.saveAllBookmarks(list);
+    });
+
+    const downBtn = document.createElement('button');
+    downBtn.className = 'mini-act';
+    downBtn.textContent = '↓';
+    downBtn.disabled = index === items.length - 1;
+    downBtn.addEventListener('click', async () => {
+      if (index >= items.length - 1) return;
+      const list = [...(currentState?.bookmarks || [])];
+      [list[index], list[index + 1]] = [list[index + 1], list[index]];
+      await window.sidebarAPI.saveAllBookmarks(list);
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'mini-act';
+    delBtn.textContent = '🗑';
+    delBtn.addEventListener('click', () => window.sidebarAPI.deleteBookmark(item.id));
+
+    actions.append(upBtn, downBtn, delBtn);
+    row.append(main, actions);
+    el.editorList.appendChild(row);
+  });
+}
+
+// General bindings
+el.chkAutostart.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ autostart: el.chkAutostart.checked });
+});
+el.chkStartMinimized.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ startMinimized: el.chkStartMinimized.checked });
+});
+el.selDockSide.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ dockSide: el.selDockSide.value });
+});
+el.rngWidth.addEventListener('input', () => {
+  el.valWidth.textContent = el.rngWidth.value;
+});
+el.rngWidth.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ width: Number(el.rngWidth.value) });
+});
+el.rngOpacity.addEventListener('input', () => {
+  el.valOpacity.textContent = el.rngOpacity.value;
+});
+el.rngOpacity.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ glassOpacity: Number(el.rngOpacity.value) / 100 });
+});
+el.btnCheckUpdates.addEventListener('click', async () => {
+  el.btnCheckUpdates.disabled = true;
+  el.updateStatusText.textContent = 'Prüfe GitHub Releases…';
+  const res = await window.sidebarAPI.checkForUpdates();
+  el.btnCheckUpdates.disabled = false;
+  if (res.updateAvailable) {
+    el.updateStatusText.textContent = `Neue Version v${res.latestVersion} verfügbar!`;
+  } else if (res.hasRelease) {
+    el.updateStatusText.textContent = `Aktuell (v${res.currentVersion})`;
+  } else {
+    el.updateStatusText.textContent = `v${res.currentVersion} · Noch kein GitHub Release veröffentlicht`;
+  }
+});
+
+// Behavior bindings
+el.chkAutoReveal.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ autoReveal: el.chkAutoReveal.checked });
+});
+el.chkPinnedOpen.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ pinnedOpen: el.chkPinnedOpen.checked });
+});
+el.rngRevealDelay.addEventListener('input', () => {
+  el.valRevealDelay.textContent = el.rngRevealDelay.value;
+});
+el.rngRevealDelay.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ revealDelayMs: Number(el.rngRevealDelay.value) });
+});
+el.rngHideDelay.addEventListener('input', () => {
+  el.valHideDelay.textContent = el.rngHideDelay.value;
+});
+el.rngHideDelay.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ hideDelayMs: Number(el.rngHideDelay.value) });
+});
+el.selCommentTrigger.addEventListener('change', () => {
+  window.sidebarAPI.updateSettings({ commentTrigger: el.selCommentTrigger.value });
+});
+
+// Sidebar editor bindings
+el.edAddFile.addEventListener('click', async () => {
+  const filePath = await window.sidebarAPI.pickFile();
+  if (filePath) {
+    const label = filePath.split(/[\\/]/).pop() || filePath;
+    await window.sidebarAPI.addBookmark({ type: 'file', label, target: filePath });
+  }
+});
+el.edAddFolder.addEventListener('click', async () => {
+  const dirPath = await window.sidebarAPI.pickFolder();
+  if (dirPath) {
+    const label = dirPath.split(/[\\/]/).pop() || dirPath;
+    await window.sidebarAPI.addBookmark({ type: 'folder', label, target: dirPath });
+  }
+});
+el.edAddLink.addEventListener('click', () => {
+  inlineMode = 'link';
+  el.edInlineName.value = '';
+  el.edInlineTarget.value = 'https://';
+  el.edInlineTarget.hidden = false;
+  el.edInlineForm.hidden = false;
+  el.edInlineName.focus();
+});
+el.edAddGroup.addEventListener('click', () => {
+  inlineMode = 'group';
+  el.edInlineName.value = '';
+  el.edInlineTarget.value = '';
+  el.edInlineTarget.hidden = true;
+  el.edInlineForm.hidden = false;
+  el.edInlineName.focus();
+});
+el.edAddSep.addEventListener('click', async () => {
+  await window.sidebarAPI.addBookmark({ type: 'separator' });
+});
+el.edInlineSave.addEventListener('click', async () => {
+  const label = el.edInlineName.value.trim();
+  const target = el.edInlineTarget.value.trim();
+  if (!label && !target) return;
+  await window.sidebarAPI.addBookmark({
+    type: inlineMode || 'link',
+    label: label || target,
+    target: inlineMode === 'group' ? '' : target
+  });
+  el.edInlineForm.hidden = true;
+});
+el.edInlineCancel.addEventListener('click', () => {
+  el.edInlineForm.hidden = true;
+});
+
+el.btnRefreshModules.addEventListener('click', loadModulesOverview);
+
+el.btnClose.addEventListener('click', () => {
+  window.sidebarAPI.closeSettings();
+});
+
+window.sidebarAPI.onStateUpdate(applyState);
+window.sidebarAPI.getInitialState().then(applyState);
