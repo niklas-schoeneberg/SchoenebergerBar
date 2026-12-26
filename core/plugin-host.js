@@ -1,6 +1,20 @@
 const path = require('path');
+const Module = require('module');
 const { pathToFileURL } = require('url');
 const { BrowserWindow, ipcMain, shell } = require('electron');
+
+const origResolveFilename = Module._resolveFilename;
+Module._resolveFilename = function (request, parent, isMain, options) {
+  try {
+    return origResolveFilename.call(this, request, parent, isMain, options);
+  } catch (err) {
+    try {
+      return origResolveFilename.call(this, request, module, isMain, options);
+    } catch {
+      throw err;
+    }
+  }
+};
 
 class PluginHost {
   constructor({ storage, pluginManager, dataRootDir, onStateChanged }) {
