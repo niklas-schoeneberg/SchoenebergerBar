@@ -9,7 +9,7 @@
 </head>
 <body>
   <div class="sidebar-shell">
-    <!-- Header: Logo + Status + Window Controls -->
+
     <header class="app-header">
       <div class="logo-wrap" title="Sidebar">
         <img src="../assets/logo.png" alt="Logo" class="brand-logo">
@@ -26,14 +26,13 @@
     </header>
 
     <div class="vertical-scroll">
-      <!-- DEFAULT SURFACE: Bookmark / Shortcut Bar with "+" -->
+
       <div id="bookmarksSurface" class="surface-wrap">
         <section class="panel-block">
           <button class="mono-btn add-cta" id="btnAddBookmark" title="Hinzufügen (Verknüpfung, Ordner, Datei, Trennlinie)" aria-label="Hinzufügen">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           </button>
 
-          <!-- Compact Add Menu -->
           <div class="add-menu stack-col" id="addMenu" hidden>
             <button class="mono-btn" id="addFileBtn" title="Datei hinzufügen">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
@@ -52,7 +51,6 @@
             </button>
           </div>
 
-          <!-- Inline Prompt for URL or Group Name -->
           <div class="inline-form" id="inlineForm" hidden>
             <input type="text" id="inlineName" class="mini-input" placeholder="Name">
             <input type="text" id="inlineTarget" class="mini-input" placeholder="URL / Pfad">
@@ -70,7 +68,6 @@
         <div class="bookmarks-list" id="bookmarksList"></div>
       </div>
 
-      <!-- COMMENT MODULE SURFACE (when enabled & maximized browser in foreground) -->
       <div id="commentsSurface" class="surface-wrap" hidden>
         <section class="panel-block" aria-label="Arbeitsmodus">
           <div class="mode-row" role="tablist">
