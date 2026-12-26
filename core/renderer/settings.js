@@ -64,22 +64,60 @@ const el = {
   fbTitle: document.getElementById('fbTitle'),
   fbDesc: document.getElementById('fbDesc'),
   btnOpenIssues: document.getElementById('btnOpenIssues'),
-  btnSubmitFeedback: document.getElementById('btnSubmitFeedback')
+  btnSubmitFeedback: document.getElementById('btnSubmitFeedback'),
+  welcomeNotesDetails: document.getElementById('welcomeNotesDetails'),
+  welcomeNotesVer: document.getElementById('welcomeNotesVer'),
+  welcomeNotesBody: document.getElementById('welcomeNotesBody'),
+  infoNotesDetails: document.getElementById('infoNotesDetails'),
+  infoNotesBody: document.getElementById('infoNotesBody')
 };
 
-el.tabButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const target = btn.dataset.tab;
-    el.tabButtons.forEach((b) => {
-      const active = b === btn;
-      b.classList.toggle('active', active);
-      b.setAttribute('aria-selected', String(active));
-    });
-    el.tabPanels.forEach((p) => {
-      p.hidden = p.id !== `panel-${target}`;
-    });
-    if (target === 'plugins') loadPluginsOverview();
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderNotesHtml(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return '<span>Keine Versionshinweise verfügbar.</span>';
+  const deMatch = text.match(/<details>\s*<summary>(?:<strong>)?DE[^<]*(?:<\/strong>)?<\/summary>([\s\S]*?)<\/details>/i);
+  const block = deMatch ? deMatch[1] : text.replace(/<[^>]+>/g, '');
+  const lines = block.replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).filter((l) => l && !/^<br/i.test(l));
+  let html = '';
+  let inList = false;
+  for (const line of lines) {
+    const inline = escapeHtml(line.replace(/^#{1,3}\s+/, '').replace(/^[-*]\s+/, ''))
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>');
+    if (/^[-*]\s+/.test(line)) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += `<li>${inline}</li>`;
+    } else {
+      if (inList) { html += '</ul>'; inList = false; }
+      html += `<div>${inline}</div>`;
+    }
+  }
+  if (inList) html += '</ul>';
+  return html;
+}
+
+function switchToTab(target) {
+  el.tabButtons.forEach((b) => {
+    const active = b.dataset.tab === target;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
   });
+  el.tabPanels.forEach((p) => {
+    p.hidden = p.id !== `panel-${target}`;
+  });
+  if (target === 'plugins') loadPluginsOverview();
+}
+
+el.tabButtons.forEach((btn) => {
+  btn.addEventListener('click', () => switchToTab(btn.dataset.tab));
 });
 
 function applyState(state) {
@@ -125,6 +163,24 @@ function applyState(state) {
 
   renderEditorList(state.bookmarks || []);
 
+  if (state.currentReleaseNotes) {
+    el.infoNotesBody.innerHTML = renderNotesHtml(state.currentReleaseNotes);
+  }
+
+  if (state.justUpdatedVersion) {
+    el.welcomeNotesDetails.hidden = false;
+    el.welcomeNotesDetails.open = true;
+    el.welcomeNotesVer.textContent = `v${state.justUpdatedVersion}`;
+    el.welcomeNotesBody.innerHTML = renderNotesHtml(state.justUpdatedNotes || state.currentReleaseNotes);
+    window.sidebarAPI.clearJustUpdated();
+  }
+
+  if (state.pendingSettingsTab) {
+    const target = state.pendingSettingsTab;
+    state.pendingSettingsTab = '';
+    switchToTab(target);
+  }
+
   const pluginsPanel = document.getElementById('panel-plugins');
   if (pluginsPanel && !pluginsPanel.hidden) {
     loadPluginsOverview();
@@ -158,20 +214,40 @@ function renderInstalledPlugins(installed) {
 
   installed.forEach((plug) => {
     const card = document.createElement('div');
-    card.className = 'module-card';
+    const isFocused = currentState?.pendingFocusPluginId === plug.id;
+    card.className = `module-card${isFocused ? ' highlight-focus' : ''}`;
+    if (isFocused) currentState.pendingFocusPluginId = '';
 
     const top = document.createElement('div');
     top.className = 'module-card-top';
 
     const meta = document.createElement('div');
     meta.className = 'module-card-meta';
-    meta.innerHTML = `
-      <div class="module-title-row">
-        <span class="setting-title">${plug.name}</span>
-        <span class="module-ver">${plug.category || 'Allgemein'} · v${plug.version}</span>
-      </div>
-      <span class="setting-desc">${plug.description || ''}</span>
-    `;
+
+    const titleRow = document.createElement('div');
+    titleRow.className = 'module-title-row';
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'setting-title';
+    titleSpan.textContent = plug.name;
+    const verSpan = document.createElement('span');
+    verSpan.className = 'module-ver';
+    verSpan.textContent = `${plug.category || 'Allgemein'} · v${plug.version}`;
+    titleRow.append(titleSpan, verSpan);
+
+    if (plug.updateAvailable) {
+      const updBadge = document.createElement('button');
+      updBadge.type = 'button';
+      updBadge.className = 'plugin-update-badge';
+      updBadge.title = `Update auf v${plug.latestVersion} verfügbar`;
+      updBadge.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>UPDATE</span>`;
+      updBadge.addEventListener('click', () => window.sidebarAPI.openPluginUpdateDialog(plug));
+      titleRow.appendChild(updBadge);
+    }
+
+    const descSpan = document.createElement('span');
+    descSpan.className = 'setting-desc';
+    descSpan.textContent = plug.description || '';
+    meta.append(titleRow, descSpan);
 
     const actions = document.createElement('div');
     actions.className = 'module-actions';
@@ -185,19 +261,6 @@ function renderInstalledPlugins(installed) {
       await loadPluginsOverview();
     });
     actions.appendChild(toggle);
-
-    if (plug.updateAvailable) {
-      const updBtn = document.createElement('button');
-      updBtn.className = 'tool-btn primary';
-      updBtn.textContent = `Update v${plug.latestVersion}`;
-      updBtn.addEventListener('click', async () => {
-        updBtn.disabled = true;
-        updBtn.textContent = 'Lädt…';
-        await window.sidebarAPI.installPlugin(plug.id);
-        await loadPluginsOverview();
-      });
-      actions.appendChild(updBtn);
-    }
 
     const delBtn = document.createElement('button');
     delBtn.className = 'tool-btn';

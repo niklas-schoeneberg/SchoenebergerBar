@@ -12,6 +12,7 @@
       "version": "1.1.0",
       "author": "Niklas Schöneberg",
       "description": "Element-Kommentierung auf Webseiten, getrennte Privat/Arbeit-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) sowie die Browser-Erweiterung.",
+      "releaseNotes": "## Web HTML-Tag Commits v1.1.0\n\n- **Webseiten-Filter:** Kommentare können gezielt für alle, nur bestimmte oder ausgeschlossene Webseiten angezeigt werden.\n- **Eigene Plugin-Einstellungen:** Auslöse-Modus und Standard-Arbeitsmodus direkt im Plugin konfigurierbar.\n- **Personalisierte Seitenleisten-Elemente:** Einzelne Funktionen lassen sich direkt in der Seitenleiste einbinden.",
       "githubPath": "plugins/Browser/web-html-tag-commits",
       "files": [
         "plugin.json",

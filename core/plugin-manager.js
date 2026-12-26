@@ -135,6 +135,7 @@ class PluginManager {
       return {
         ...inst,
         latestVersion: remote?.version || inst.version,
+        releaseNotes: remote?.releaseNotes || '',
         updateAvailable: Boolean(remote && remote.version !== inst.version)
       };
     });

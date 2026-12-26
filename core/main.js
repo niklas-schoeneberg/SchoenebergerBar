@@ -3,12 +3,45 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+
+const BOOT_DATA_DIR = app.isPackaged ? app.getPath('userData') : __dirname;
+
+function tryLoadCoreOverride() {
+  if (process.env.SCHOENEBERGERBAR_OVERRIDE_ACTIVE) return false;
+  const overrideMain = path.join(BOOT_DATA_DIR, 'core-update', 'main.js');
+  const overridePkg = path.join(BOOT_DATA_DIR, 'core-update', 'package.json');
+  if (!fs.existsSync(overrideMain) || !fs.existsSync(overridePkg)) return false;
+  try {
+    const pkg = JSON.parse(fs.readFileSync(overridePkg, 'utf8'));
+    const a = String(pkg.version || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+    const b = String(app.getVersion() || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+    let newer = false;
+    for (let i = 0; i < 3; i++) {
+      if ((a[i] || 0) > (b[i] || 0)) { newer = true; break; }
+      if ((a[i] || 0) < (b[i] || 0)) break;
+    }
+    if (newer) {
+      process.env.SCHOENEBERGERBAR_OVERRIDE_ACTIVE = '1';
+      process.env.SCHOENEBERGERBAR_OVERRIDE_VERSION = pkg.version;
+      require(overrideMain);
+      return true;
+    }
+  } catch {
+  }
+  return false;
+}
+
+if (!tryLoadCoreOverride()) {
 const { SidebarStorage } = require('./storage');
 const { PluginManager } = require('./plugin-manager');
 const { PluginHost } = require('./plugin-host');
 
 const APP_INSTALL_DIR = __dirname;
-const DATA_ROOT_DIR = app.isPackaged ? app.getPath('userData') : APP_INSTALL_DIR;
+const DATA_ROOT_DIR = BOOT_DATA_DIR;
+
+function getCurrentAppVersion() {
+  return process.env.SCHOENEBERGERBAR_OVERRIDE_VERSION || app.getVersion();
+}
 
 let mainWindow = null;
 let settingsWindow = null;
@@ -43,7 +76,13 @@ const runtimeState = {
   hideDelayMs: 220,
   activePluginSurface: null,
   width: 52,
-  appVersion: app.getVersion(),
+  appVersion: getCurrentAppVersion(),
+  currentReleaseNotes: '',
+  justUpdatedVersion: '',
+  justUpdatedNotes: '',
+  pendingSettingsTab: '',
+  pendingFocusPluginId: '',
+  pluginUpdates: [],
   installedPlugins: [],
   pluginStatuses: {},
   bookmarks: []
@@ -262,9 +301,12 @@ function pushStateToRenderer() {
   updateTrayMenu();
 }
 
-async function openSettingsPopup() {
+async function openSettingsPopup(tab = '', focusPluginId = '') {
+  if (tab) runtimeState.pendingSettingsTab = tab;
+  if (focusPluginId) runtimeState.pendingFocusPluginId = focusPluginId;
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.focus();
+    pushStateToRenderer();
     return;
   }
 
@@ -299,7 +341,13 @@ async function openSettingsPopup() {
 
 function updateTrayMenu() {
   if (!tray) return;
+  const pluginUpdateItems = (runtimeState.pluginUpdates || []).map((plug) => ({
+    label: `↻ Plugin-Update: ${plug.name} (v${plug.latestVersion})`,
+    click: () => openPluginUpdateDialog(plug)
+  }));
+
   const template = [
+    ...(pluginUpdateItems.length ? [...pluginUpdateItems, { type: 'separator' }] : []),
     {
       label: isSidebarVisible ? 'Seitenleiste ausblenden' : 'Seitenleiste einblenden',
       click: () => toggleSidebar()
@@ -350,6 +398,10 @@ function createTray() {
   tray.setToolTip('SchönebergerBar (Klick: Ein/Aus · Doppelklick: Einstellungen)');
   tray.on('click', () => toggleSidebar());
   tray.on('double-click', () => openSettingsPopup());
+  tray.on('balloon-click', () => {
+    const first = runtimeState.pluginUpdates?.[0];
+    if (first) openPluginUpdateDialog(first);
+  });
   updateTrayMenu();
 }
 
@@ -381,6 +433,8 @@ async function createWindow() {
   runtimeState.revealDelayMs = config.revealDelayMs;
   runtimeState.hideDelayMs = config.hideDelayMs;
   runtimeState.width = config.width;
+  runtimeState.justUpdatedVersion = config.justUpdatedVersion || '';
+  runtimeState.justUpdatedNotes = config.justUpdatedNotes || '';
   runtimeState.bookmarks = await storage.getBookmarks();
 
   const display = screen.getPrimaryDisplay();
@@ -435,7 +489,9 @@ async function createWindow() {
   }
   if (!config.firstRunDone) {
     await storage.saveConfig({ firstRunDone: true });
-    await openSettingsPopup();
+    await openSettingsPopup('welcome');
+  } else if (config.justUpdatedVersion) {
+    await openSettingsPopup('welcome');
   }
 }
 
@@ -479,36 +535,66 @@ async function openUpdateDialog() {
   await updateWindow.loadFile(path.join(APP_INSTALL_DIR, 'renderer', 'update.html'));
 }
 
+async function openPluginUpdateDialog(plug) {
+  pendingUpdateInfo = {
+    kind: 'plugin',
+    pluginId: plug.id,
+    name: plug.name,
+    currentVersion: plug.version,
+    latestVersion: plug.latestVersion,
+    releaseNotes: plug.releaseNotes || `Neue Version v${plug.latestVersion} für ${plug.name} verfügbar.`
+  };
+  await openUpdateDialog();
+}
+
 async function checkForGitHubUpdate(openDialogIfNew = false) {
   try {
     const res = await fetch('https://api.github.com/repos/niklas-schoeneberg/SchoenebergerBar/releases/latest', {
       headers: { 'User-Agent': 'SchoenebergerBar-App' }
     });
-    if (!res.ok) return { hasRelease: false, currentVersion: app.getVersion() };
+    if (!res.ok) return { hasRelease: false, currentVersion: getCurrentAppVersion() };
     const data = await res.json();
     const latest = String(data.tag_name || '').replace(/^v/i, '');
-    const current = app.getVersion();
+    const current = getCurrentAppVersion();
     const updateAvailable = Boolean(latest && isNewerVersion(latest, current));
-    const assets = Array.isArray(data.assets) ? data.assets : [];
-    const installerAsset =
-      assets.find((a) => /installer\.exe$/i.test(a.name)) || assets.find((a) => /\.exe$/i.test(a.name));
+    if (!updateAvailable && data.body) {
+      runtimeState.currentReleaseNotes = data.body;
+    }
     const info = {
+      kind: 'app',
       hasRelease: Boolean(latest),
       latestVersion: latest,
       currentVersion: current,
       updateAvailable,
       releaseNotes: data.body || '',
       releaseUrl: data.html_url || '',
-      installerUrl: installerAsset?.browser_download_url || '',
-      installerName: installerAsset?.name || 'SchönebergerBar-Installer.exe'
+      tagName: data.tag_name || `v${latest}`
     };
     pendingUpdateInfo = info;
+    pushStateToRenderer();
     if (updateAvailable && openDialogIfNew) {
       await openUpdateDialog();
     }
     return info;
   } catch (err) {
-    return { hasRelease: false, currentVersion: app.getVersion(), error: err.message };
+    return { hasRelease: false, currentVersion: getCurrentAppVersion(), error: err.message };
+  }
+}
+
+async function checkPluginUpdates(showBalloon = false) {
+  try {
+    const overview = await pluginManager.getPluginOverview();
+    const updates = (overview.installed || []).filter((p) => p.updateAvailable);
+    runtimeState.pluginUpdates = updates;
+    pushStateToRenderer();
+    if (showBalloon && updates.length > 0 && tray) {
+      tray.displayBalloon({
+        iconType: 'info',
+        title: 'SchönebergerBar Plugin-Update verfügbar',
+        content: `${updates[0].name} (v${updates[0].latestVersion}) kann jetzt aktualisiert werden. Klicken zum Updaten.`
+      });
+    }
+  } catch {
   }
 }
 
@@ -545,8 +631,15 @@ if (!gotLock) {
       return { ...runtimeState, pluginStatuses: pluginHost.getPluginStatuses() };
     });
 
-    ipcMain.handle('app:open-settings-popup', async () => {
-      await openSettingsPopup();
+    ipcMain.handle('app:open-settings-popup', async (_e, opts) => {
+      await openSettingsPopup(opts?.tab || '', opts?.focusPluginId || '');
+      return true;
+    });
+
+    ipcMain.handle('app:clear-just-updated', async () => {
+      runtimeState.justUpdatedVersion = '';
+      runtimeState.justUpdatedNotes = '';
+      await storage.saveConfig({ justUpdatedVersion: '', justUpdatedNotes: '' });
       return true;
     });
 
@@ -618,8 +711,15 @@ if (!gotLock) {
       runtimeState.enabledPlugins = nextEnabled;
       await pluginHost.syncAll(nextEnabled);
       runtimeState.installedPlugins = await pluginManager.listInstalledPlugins();
+      runtimeState.pluginUpdates = (runtimeState.pluginUpdates || []).filter((p) => p.id !== pluginId);
+      await openSettingsPopup('plugins', pluginId);
       pushStateToRenderer();
       return pluginManager.getPluginOverview();
+    });
+
+    ipcMain.handle('plugins:open-update-dialog', async (_e, pluginInfo) => {
+      await openPluginUpdateDialog(pluginInfo);
+      return true;
     });
 
     ipcMain.handle('plugins:uninstall', async (_e, { pluginId, category }) => {
@@ -733,35 +833,88 @@ if (!gotLock) {
 
     ipcMain.handle('app:start-in-app-update', async () => {
       if (!pendingUpdateInfo) return { ok: false, error: 'Keine Update-Daten' };
-      if (!pendingUpdateInfo.installerUrl) {
-        if (pendingUpdateInfo.releaseUrl) await shell.openExternal(pendingUpdateInfo.releaseUrl);
-        return { ok: true, external: true };
-      }
-      try {
-        const res = await fetch(pendingUpdateInfo.installerUrl, {
-          headers: { 'User-Agent': 'SchoenebergerBar-App' }
-        });
-        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-        const total = Number(res.headers.get('content-length')) || 0;
-        const destPath = path.join(app.getPath('temp'), 'SchoenebergerBar-Update.exe');
-        const ws = fs.createWriteStream(destPath);
-        const reader = res.body.getReader();
-        let loaded = 0;
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          ws.write(Buffer.from(value));
-          loaded += value.length;
-          const percent = total ? Math.round((loaded / total) * 100) : 50;
+      if (pendingUpdateInfo.kind === 'plugin') {
+        try {
           if (updateWindow && !updateWindow.isDestroyed()) {
-            updateWindow.webContents.send('update:progress', { percent, statusText: `${percent} %` });
+            updateWindow.webContents.send('update:progress', { percent: 30, statusText: 'Lade Plugin…' });
+          }
+          const pid = pendingUpdateInfo.pluginId;
+          await pluginManager.installPluginFromGitHub(pid);
+          await pluginHost.unloadPlugin(pid);
+          await pluginHost.syncAll(runtimeState.enabledPlugins);
+          runtimeState.installedPlugins = await pluginManager.listInstalledPlugins();
+          runtimeState.pluginUpdates = (runtimeState.pluginUpdates || []).filter((p) => p.id !== pid);
+          if (updateWindow && !updateWindow.isDestroyed()) {
+            updateWindow.webContents.send('update:progress', { percent: 100, statusText: 'Fertig' });
+          }
+          if (updateWindow && !updateWindow.isDestroyed()) updateWindow.close();
+          await openSettingsPopup('plugins', pid);
+          pushStateToRenderer();
+          return { ok: true, pluginUpdated: true };
+        } catch (err) {
+          return { ok: false, error: err.message };
+        }
+      }
+
+      try {
+        const ref = pendingUpdateInfo.tagName || 'main';
+        const treeUrl = `https://api.github.com/repos/niklas-schoeneberg/SchoeneBar/git/trees/${encodeURIComponent(ref)}?recursive=1`;
+        const altTreeUrl = `https://api.github.com/repos/niklas-schoeneberg/SchoenebergerBar/git/trees/${encodeURIComponent(ref)}?recursive=1`;
+        let treeRes = await fetch(
+          `https://api.github.com/repos/niklas-schoeneberg/SchoeneBar/git/trees/${encodeURIComponent(ref)}?recursive=1`,
+          { headers: { 'User-Agent': 'SchoenebergerBar-App' } }
+        );
+        if (!treeRes.ok) {
+          treeRes = await fetch(
+            'https://api.github.com/repos/niklas-schoeneberg/SchoeneBar/git/trees/main?recursive=1',
+            { headers: { 'User-Agent': 'SchoenebergerBar-App' } }
+          );
+        }
+        if (!treeRes.ok) throw new Error(`HTTP ${treeRes.status}`);
+        const treeData = await treeRes.json();
+        const coreFiles = (treeData.tree || []).filter(
+          (item) =>
+            item.type === 'blob' &&
+            item.path.startsWith('core/') &&
+            !item.path.includes('node_modules/')
+        );
+        if (coreFiles.length === 0) throw new Error('Keine Core-Dateien gefunden');
+
+        const updateDir = path.join(DATA_ROOT_DIR, 'core-update');
+        await fs.promises.mkdir(updateDir, { recursive: true });
+
+        for (let i = 0; i < coreFiles.length; i++) {
+          const item = coreFiles[i];
+          const relPath = item.path.slice('core/'.length);
+          const rawUrl = `https://raw.githubusercontent.com/niklas-schoeneberg/SchoenebergerBar/${encodeURIComponent(ref)}/${item.path}`;
+          const fileRes = await fetch(rawUrl, { headers: { 'User-Agent': 'SchoenebergerBar-App' } });
+          if (!fileRes.ok) throw new Error(`Fehler bei ${relPath}: HTTP ${fileRes.status}`);
+          const buf = Buffer.from(await fileRes.arrayBuffer());
+          const dest = path.join(updateDir, relPath);
+          await fs.promises.mkdir(path.dirname(dest), { recursive: true });
+          await fs.promises.writeFile(dest, buf);
+
+          const percent = Math.round(((i + 1) / coreFiles.length) * 100);
+          if (updateWindow && !updateWindow.isDestroyed()) {
+            updateWindow.webContents.send('update:progress', {
+              percent,
+              statusText: `${i + 1}/${coreFiles.length} Dateien`
+            });
           }
         }
-        await new Promise((resolve) => ws.end(resolve));
-        downloadedInstallerPath = destPath;
+
+        await storage.saveConfig({
+          justUpdatedVersion: pendingUpdateInfo.latestVersion,
+          justUpdatedNotes: pendingUpdateInfo.releaseNotes || ''
+        });
+
         if (updateWindow && !updateWindow.isDestroyed()) {
-          updateWindow.webContents.send('update:progress', { percent: 100, statusText: 'Bereit', readyForRestart: true });
+          updateWindow.webContents.send('update:progress', {
+            percent: 100,
+            statusText: 'Bereit',
+            readyForRestart: true
+          });
         }
         return { ok: true, readyForRestart: true };
       } catch (err) {
@@ -770,20 +923,9 @@ if (!gotLock) {
     });
 
     ipcMain.handle('app:apply-update-and-restart', async () => {
-      if (!downloadedInstallerPath) return { ok: false, error: 'Kein Update geladen' };
-      const pid = process.pid;
-      const installer = downloadedInstallerPath.replace(/'/g, "''");
-      const exePath = process.execPath.replace(/'/g, "''");
-      const argsPart = app.isPackaged ? '' : ` -ArgumentList '${APP_INSTALL_DIR.replace(/'/g, "''")}'`;
-      const psCmd = `Wait-Process -Id ${pid} -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 300; Start-Process -FilePath '${installer}' -ArgumentList '/S' -Wait; Start-Process -FilePath '${exePath}'${argsPart}; Remove-Item -Path '${installer}' -Force -ErrorAction SilentlyContinue`;
-      const child = spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psCmd], {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true
-      });
-      child.unref();
       isQuitting = true;
-      app.quit();
+      app.relaunch();
+      app.exit(0);
       return { ok: true };
     });
 
@@ -827,6 +969,7 @@ if (!gotLock) {
 
     setTimeout(() => {
       checkForGitHubUpdate(true);
+      checkPluginUpdates(true);
     }, 2500);
   });
 }
@@ -837,3 +980,4 @@ app.on('before-quit', async () => {
   if (fgWatcher && !fgWatcher.killed) fgWatcher.kill();
   await pluginHost?.unloadAll();
 });
+}

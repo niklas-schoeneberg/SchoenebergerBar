@@ -2,7 +2,11 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('sidebarAPI', {
   getInitialState: () => ipcRenderer.invoke('app:get-initial-state'),
-  openSettingsPopup: () => ipcRenderer.invoke('app:open-settings-popup'),
+  openSettingsPopup: (tab, focusPluginId) =>
+    ipcRenderer.invoke('app:open-settings-popup', { tab, focusPluginId }),
+  openPluginUpdateDialog: (pluginInfo) =>
+    ipcRenderer.invoke('plugins:open-update-dialog', pluginInfo),
+  clearJustUpdated: () => ipcRenderer.invoke('app:clear-just-updated'),
   updateSettings: (partial) => ipcRenderer.invoke('settings:update', partial),
   closeSettings: () => ipcRenderer.invoke('settings:close'),
   getPluginsOverview: () => ipcRenderer.invoke('plugins:get-overview'),
