@@ -2,9 +2,56 @@
   "id": "web-html-tag-commits",
   "name": "Web HTML-Tag Commits - SchönebergerBar Addon",
   "category": "Browser",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Niklas Schöneberg",
   "description": "Element-Kommentierung auf Webseiten, getrennte Privat/Arbeit-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) sowie die Browser-Erweiterung.",
+  "mainEntry": "plugin-main.js",
+  "sidebarEntry": "sidebar.html",
   "hasBrowserExtension": true,
-  "extensionDir": "chrome-extension"
+  "extensionDir": "chrome-extension",
+  "trigger": {
+    "type": "foreground-process",
+    "processes": ["vivaldi", "chrome", "msedge", "brave", "opera", "firefox", "arc", "zen", "chromium"]
+  },
+  "settingsSchema": [
+    {
+      "key": "triggerMode",
+      "type": "select",
+      "label": "Plugin-Ansicht auslösen",
+      "description": "Wann sich bei aktiviertem Browser-Plugin die Kommentar-Leiste öffnet.",
+      "default": "maximized-browser",
+      "options": [
+        { "value": "maximized-browser", "label": "Maximierter Browser" },
+        { "value": "any-browser", "label": "Jeder Browser" }
+      ]
+    },
+    {
+      "key": "defaultMode",
+      "type": "select",
+      "label": "Standard-Arbeitsmodus",
+      "default": "Arbeit",
+      "options": [
+        { "value": "Arbeit", "label": "Arbeit" },
+        { "value": "Privat", "label": "Privat" }
+      ]
+    },
+    {
+      "key": "websiteFilterMode",
+      "type": "select",
+      "label": "Kommentare auf Webseiten anzeigen",
+      "default": "all",
+      "options": [
+        { "value": "all", "label": "Alle Webseiten" },
+        { "value": "only", "label": "Nur auf Liste" },
+        { "value": "exclude", "label": "Außer auf Liste" }
+      ]
+    },
+    {
+      "key": "websiteFilterList",
+      "type": "text",
+      "label": "Webseiten-Liste",
+      "placeholder": "z. B. example.com, localhost",
+      "default": ""
+    }
+  ]
 }
