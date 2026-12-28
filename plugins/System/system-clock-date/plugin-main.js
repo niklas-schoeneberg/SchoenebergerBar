@@ -1,12 +1,23 @@
 const fs = require('fs/promises');
 const path = require('path');
 
+function getIsoWeek(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+}
+
 async function activate(ctx) {
   await fs.mkdir(ctx.dataDir, { recursive: true });
   const statePath = path.join(ctx.dataDir, 'clock-widgets.json');
 
   let designerWin = null;
   const widgetWindows = new Map();
+  let sidebarShowSeconds = true;
+  let sidebarShowWeek = false;
+  let tickTimer = null;
 
   let widgetConfigs = [
     {
@@ -36,6 +47,28 @@ async function activate(ctx) {
     await fs.writeFile(statePath, JSON.stringify(widgetConfigs, null, 2), 'utf8');
   }
 
+  function pushSidebarDisplays() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mo = String(now.getMonth() + 1).padStart(2, '0');
+    const weekday = now.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
+
+    ctx.setElementDisplay('sidebar-time', {
+      text: `${hh}:${mm}`,
+      subText: sidebarShowSeconds ? ss : '',
+      title: `Uhrzeit: ${hh}:${mm}:${ss} (Klick: Sekunden ein/aus)`
+    });
+
+    ctx.setElementDisplay('sidebar-date', {
+      text: `${dd}.${mo}.`,
+      subText: sidebarShowWeek ? `KW ${getIsoWeek(now)}` : weekday,
+      title: `${now.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })} · KW ${getIsoWeek(now)}`
+    });
+  }
+
   async function openDesigner() {
     if (designerWin && !designerWin.isDestroyed()) {
       designerWin.focus();
@@ -52,7 +85,7 @@ async function activate(ctx) {
       alwaysOnTop: true,
       resizable: false,
       hasShadow: true,
-      title: 'Uhrzeit & Datum · Design',
+      title: 'Uhrzeit (Widget) · Design',
       webPreferences: {
         preload: path.join(ctx.pluginDir, 'plugin-preload.js'),
         contextIsolation: true,
@@ -129,6 +162,9 @@ async function activate(ctx) {
     }
   }
 
+  pushSidebarDisplays();
+  tickTimer = setInterval(pushSidebarDisplays, 1000);
+
   ctx.setStatus({ badge: 'Aktiv', text: 'Uhrzeit & Datum bereit', ok: true });
 
   ctx.registerIpc('get-designer-state', async () => ({
@@ -167,6 +203,16 @@ async function activate(ctx) {
   });
 
   ctx.registerIpc('run-element', async (_e, elementId) => {
+    if (elementId === 'sidebar-time') {
+      sidebarShowSeconds = !sidebarShowSeconds;
+      pushSidebarDisplays();
+      return { ok: true };
+    }
+    if (elementId === 'sidebar-date') {
+      sidebarShowWeek = !sidebarShowWeek;
+      pushSidebarDisplays();
+      return { ok: true };
+    }
     if (elementId === 'clock-designer') {
       await openDesigner();
       return { ok: true };
@@ -196,6 +242,7 @@ async function activate(ctx) {
       }
     },
     deactivate: async () => {
+      if (tickTimer) clearInterval(tickTimer);
       if (designerWin && !designerWin.isDestroyed()) designerWin.close();
       for (const win of widgetWindows.values()) {
         if (!win.isDestroyed()) win.close();
