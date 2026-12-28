@@ -344,6 +344,7 @@ function startEdgeHoverPolling() {
 function pushStateToRenderer() {
   if (pluginHost) {
     runtimeState.pluginStatuses = pluginHost.getPluginStatuses();
+    runtimeState.pluginElementDisplays = pluginHost.getElementDisplays();
   }
   const baseSnapshot = {
     ...runtimeState,
@@ -702,7 +703,13 @@ if (!gotLock) {
       storage,
       pluginManager,
       dataRootDir: DATA_ROOT_DIR,
-      onStateChanged: () => pushStateToRenderer()
+      onStateChanged: () => pushStateToRenderer(),
+      onDisplaysChanged: (displays) => {
+        runtimeState.pluginElementDisplays = displays;
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('state:plugin-displays', displays);
+        }
+      }
     });
     await pluginHost.syncAll(runtimeState.enabledPlugins);
     runtimeState.installedPlugins = await pluginManager.listInstalledPlugins();
