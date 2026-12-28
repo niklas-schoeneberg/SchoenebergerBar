@@ -40,9 +40,9 @@
       "id": "system-clock-date",
       "name": "Uhrzeit & Datum - SchönebergerBar Addon",
       "category": "System",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Niklas Schöneberg",
-      "description": "Frei konfigurierbare Uhrzeit- & Datums-Widgets (mit/ohne Sekunden, Datum, Kalenderwoche) inklusive Design-Auswahl-Popup.",
+      "description": "Live-Uhrzeit & Datum direkt in der Seitenleiste sowie frei konfigurierbare Uhrzeit (Widget) Desktop-Anzeigen.",
       "githubPath": "plugins/System/system-clock-date",
       "files": [
         "plugin.json",
