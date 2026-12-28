@@ -152,7 +152,10 @@ function createBookmarkRow(item) {
 
   if (item.type === 'plugin-item') {
     const [pluginId, elementId, iconName] = String(item.target || '').split('::');
-    btn.innerHTML = SVG_ICONS[iconName] || SVG_ICONS.puzzle;
+    const key = `${pluginId}::${elementId}`;
+    btn.dataset.pluginKey = key;
+    btn.dataset.iconName = iconName || 'puzzle';
+    applyPluginButtonDisplay(btn, currentState?.pluginElementDisplays?.[key]);
     btn.addEventListener('click', () => {
       if (pluginId && elementId) {
         window.sidebarAPI.invokePlugin(pluginId, 'run-element', elementId);
@@ -219,6 +222,35 @@ el.btnPin.addEventListener('click', () => {
 });
 
 el.btnHide.addEventListener('click', () => window.sidebarAPI.hideToTray());
+
+function applyPluginButtonDisplay(btn, disp) {
+  if (disp && disp.text) {
+    btn.classList.add('live-tile');
+    btn.innerHTML = '';
+    const mainSpan = document.createElement('span');
+    mainSpan.className = 'live-main';
+    mainSpan.textContent = disp.text;
+    btn.appendChild(mainSpan);
+    if (disp.subText) {
+      const subSpan = document.createElement('span');
+      subSpan.className = 'live-sub';
+      subSpan.textContent = disp.subText;
+      btn.appendChild(subSpan);
+    }
+    if (disp.title) btn.title = disp.title;
+  } else {
+    btn.classList.remove('live-tile');
+    btn.innerHTML = SVG_ICONS[btn.dataset.iconName] || SVG_ICONS.puzzle;
+  }
+}
+
+window.sidebarAPI.onPluginDisplays((displays) => {
+  if (!currentState) currentState = {};
+  currentState.pluginElementDisplays = displays || {};
+  document.querySelectorAll('[data-plugin-key]').forEach((btn) => {
+    applyPluginButtonDisplay(btn, currentState.pluginElementDisplays[btn.dataset.pluginKey]);
+  });
+});
 
 window.sidebarAPI.onStateUpdate(renderState);
 window.sidebarAPI.getInitialState().then(renderState);
