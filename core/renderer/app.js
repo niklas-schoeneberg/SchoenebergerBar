@@ -3,6 +3,11 @@ const SVG_ICONS = {
   folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
   group: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/></svg>',
+  program: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>',
+  gamepad: '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>',
+  terminal: '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
   briefcase: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>',
   monitor: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
   edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
@@ -10,7 +15,6 @@ const SVG_ICONS = {
 };
 
 let currentState = null;
-let inlineMode = null;
 let loadedPluginUrl = '';
 
 const el = {
@@ -19,17 +23,6 @@ const el = {
   bookmarksSurface: document.getElementById('bookmarksSurface'),
   pluginFrame: document.getElementById('pluginFrame'),
   btnAddBookmark: document.getElementById('btnAddBookmark'),
-  addMenu: document.getElementById('addMenu'),
-  addFileBtn: document.getElementById('addFileBtn'),
-  addFolderBtn: document.getElementById('addFolderBtn'),
-  addLinkBtn: document.getElementById('addLinkBtn'),
-  addGroupBtn: document.getElementById('addGroupBtn'),
-  addSepBtn: document.getElementById('addSepBtn'),
-  inlineForm: document.getElementById('inlineForm'),
-  inlineName: document.getElementById('inlineName'),
-  inlineTarget: document.getElementById('inlineTarget'),
-  inlineSave: document.getElementById('inlineSave'),
-  inlineCancel: document.getElementById('inlineCancel'),
   bookmarksList: document.getElementById('bookmarksList')
 };
 
@@ -159,7 +152,15 @@ function createBookmarkRow(item) {
       }
     });
   } else {
-    btn.innerHTML = SVG_ICONS[item.type] || SVG_ICONS.link;
+    if (item.icon) {
+      const img = document.createElement('img');
+      img.className = 'bm-icon-img';
+      img.src = item.icon;
+      img.alt = '';
+      btn.appendChild(img);
+    } else {
+      btn.innerHTML = SVG_ICONS[item.iconKey || item.type] || SVG_ICONS.link;
+    }
     if (item.type === 'group') {
       btn.addEventListener('click', () => {
         window.sidebarAPI.updateBookmark(item.id, { collapsed: !item.collapsed });
@@ -184,86 +185,26 @@ function createBookmarkRow(item) {
   return wrap;
 }
 
-function renderBookmarks(items) {
-  el.bookmarksList.innerHTML = '';
-  const topLevel = items.filter((i) => !i.parentId);
+function renderBookmarks(items, parentId = null, container = el.bookmarksList) {
+  if (!parentId) container.innerHTML = '';
+  const levelItems = items.filter((i) => (i.parentId || null) === parentId);
 
-  topLevel.forEach((item) => {
-    el.bookmarksList.appendChild(createBookmarkRow(item));
+  levelItems.forEach((item) => {
+    container.appendChild(createBookmarkRow(item));
     if (item.type === 'group' && !item.collapsed) {
       const children = items.filter((c) => c.parentId === item.id);
       if (children.length > 0) {
         const sub = document.createElement('div');
         sub.className = 'bm-group-children';
-        children.forEach((child) => sub.appendChild(createBookmarkRow(child)));
-        el.bookmarksList.appendChild(sub);
+        renderBookmarks(items, item.id, sub);
+        container.appendChild(sub);
       }
     }
   });
 }
 
 el.btnAddBookmark.addEventListener('click', () => {
-  el.addMenu.hidden = !el.addMenu.hidden;
-  el.inlineForm.hidden = true;
-});
-
-el.addFileBtn.addEventListener('click', async () => {
-  el.addMenu.hidden = true;
-  const filePath = await window.sidebarAPI.pickFile();
-  if (filePath) {
-    const label = filePath.split(/[\\/]/).pop() || filePath;
-    await window.sidebarAPI.addBookmark({ type: 'file', label, target: filePath });
-  }
-});
-
-el.addFolderBtn.addEventListener('click', async () => {
-  el.addMenu.hidden = true;
-  const dirPath = await window.sidebarAPI.pickFolder();
-  if (dirPath) {
-    const label = dirPath.split(/[\\/]/).pop() || dirPath;
-    await window.sidebarAPI.addBookmark({ type: 'folder', label, target: dirPath });
-  }
-});
-
-el.addLinkBtn.addEventListener('click', () => {
-  inlineMode = 'link';
-  el.addMenu.hidden = true;
-  el.inlineName.value = '';
-  el.inlineTarget.value = 'https://';
-  el.inlineTarget.hidden = false;
-  el.inlineForm.hidden = false;
-  el.inlineName.focus();
-});
-
-el.addGroupBtn.addEventListener('click', () => {
-  inlineMode = 'group';
-  el.addMenu.hidden = true;
-  el.inlineName.value = '';
-  el.inlineTarget.value = '';
-  el.inlineTarget.hidden = true;
-  el.inlineForm.hidden = false;
-  el.inlineName.focus();
-});
-
-el.addSepBtn.addEventListener('click', async () => {
-  el.addMenu.hidden = true;
-  await window.sidebarAPI.addBookmark({ type: 'separator' });
-});
-
-el.inlineSave.addEventListener('click', async () => {
-  const label = el.inlineName.value.trim();
-  const target = el.inlineTarget.value.trim();
-  if (!label && !target) return;
-  await window.sidebarAPI.addBookmark({
-    type: inlineMode || 'link',
-    label: label || target,
-    target: inlineMode === 'group' ? '' : target
-  });
-  el.inlineForm.hidden = true;
-});
-
-el.inlineCancel.addEventListener('click', () => {
-  el.inlineForm.hidden = true;
+  window.sidebarAPI.openSettingsPopup('sidebar');
 });
 
 el.btnPin.addEventListener('click', () => {
