@@ -215,7 +215,10 @@
             <button class="tool-btn" id="edAddGroup" title="Seitenleisten-Ordner zum Gruppieren">+ Ordner</button>
             <button class="tool-btn" id="edAddProgram" title="Installiertes Programm oder Spiel hinzufügen">+ Programm</button>
             <button class="tool-btn" id="edAddSep" title="Trennlinie">+ Trenner</button>
-            <button class="tool-btn primary" id="edAddPlugin" title="Plugin-Element in Seitenleiste einbinden">+ Plugin</button>
+            <div class="plugin-btn-anchor">
+              <button class="tool-btn primary" id="edAddPlugin" title="Plugin-Element in Seitenleiste einbinden">+ Plugin</button>
+              <div class="plugin-dropdown-menu" id="edPluginDropdown" hidden></div>
+            </div>
           </div>
 
           <div class="editor-inline" id="edInlineForm" hidden>
@@ -282,7 +285,15 @@
             </div>
           </div>
 
-          <div class="plugin-picker-box" id="edPluginPicker" hidden></div>
+          <div class="plugin-modal-overlay" id="edPluginModal" hidden>
+            <div class="plugin-modal-card">
+              <div class="plugin-modal-header">
+                <span class="setting-title" id="pluginModalTitle">Plugin einbinden</span>
+                <button class="tool-btn" id="pluginModalClose" type="button">✕</button>
+              </div>
+              <div class="plugin-modal-body" id="pluginModalBody"></div>
+            </div>
+          </div>
 
           <div class="editor-list" id="editorList"></div>
 

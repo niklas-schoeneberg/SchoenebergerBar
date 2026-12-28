@@ -74,7 +74,11 @@ const el = {
   progSearch: document.getElementById('progSearch'),
   progCloseBtn: document.getElementById('progCloseBtn'),
   progTableBody: document.getElementById('progTableBody'),
-  edPluginPicker: document.getElementById('edPluginPicker'),
+  edPluginDropdown: document.getElementById('edPluginDropdown'),
+  edPluginModal: document.getElementById('edPluginModal'),
+  pluginModalTitle: document.getElementById('pluginModalTitle'),
+  pluginModalClose: document.getElementById('pluginModalClose'),
+  pluginModalBody: document.getElementById('pluginModalBody'),
   editorList: document.getElementById('editorList'),
   btnClearBookmarks: document.getElementById('btnClearBookmarks'),
   btnRefreshPlugins: document.getElementById('btnRefreshPlugins'),
@@ -742,7 +746,7 @@ function openBookmarkEditor(item) {
   el.edEditBox.hidden = false;
   el.edInlineForm.hidden = true;
   el.edProgramPicker.hidden = true;
-  el.edPluginPicker.hidden = true;
+  if (el.edPluginDropdown) el.edPluginDropdown.hidden = true;
   el.edEditName.focus();
 }
 
@@ -818,7 +822,7 @@ function renderProgramsTable() {
 el.edAddProgram.addEventListener('click', async () => {
   el.edInlineForm.hidden = true;
   el.edEditBox.hidden = true;
-  el.edPluginPicker.hidden = true;
+  if (el.edPluginDropdown) el.edPluginDropdown.hidden = true;
   if (!el.edProgramPicker.hidden) {
     el.edProgramPicker.hidden = true;
     return;
@@ -936,60 +940,194 @@ el.edAddGroup.addEventListener('click', () => {
 el.edAddSep.addEventListener('click', async () => {
   await window.sidebarAPI.addBookmark({ type: 'separator' });
 });
-el.edAddPlugin.addEventListener('click', async () => {
+function openPluginSelectionPopup(plug) {
+  if (!el.edPluginModal || !el.pluginModalBody) return;
+  el.pluginModalTitle.textContent = plug.name || plug.id;
+  el.pluginModalBody.innerHTML = '';
+
+  if (plug.id === 'system-clock-date') {
+    let selectedType = '';
+    let selectedStyle = 'glass';
+
+    const typeLbl = document.createElement('div');
+    typeLbl.className = 'clock-step-label';
+    typeLbl.textContent = '1. Typ wählen';
+
+    const typeGrid = document.createElement('div');
+    typeGrid.className = 'clock-option-grid';
+
+    const styleWrap = document.createElement('div');
+    styleWrap.hidden = true;
+    styleWrap.style.display = 'flex';
+    styleWrap.style.flexDirection = 'column';
+    styleWrap.style.gap = '10px';
+
+    const renderStep2 = () => {
+      styleWrap.hidden = false;
+      styleWrap.innerHTML = '';
+
+      const styleLbl = document.createElement('div');
+      styleLbl.className = 'clock-step-label';
+      styleLbl.textContent = '2. Stil wählen';
+
+      const styleGrid = document.createElement('div');
+      styleGrid.className = 'clock-option-grid';
+      [
+        { id: 'glass', label: 'Glass' },
+        { id: 'compact', label: 'Kompakt' },
+        { id: 'minimal', label: 'Minimal' }
+      ].forEach((st) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `clock-option-btn${selectedStyle === st.id ? ' active' : ''}`;
+        b.textContent = st.label;
+        b.addEventListener('click', () => {
+          selectedStyle = st.id;
+          renderStep2();
+        });
+        styleGrid.appendChild(b);
+      });
+
+      const varLbl = document.createElement('div');
+      varLbl.className = 'clock-step-label';
+      varLbl.textContent = '3. Variante auswählen (übernimmt direkt)';
+
+      const varGrid = document.createElement('div');
+      varGrid.className = 'clock-option-grid';
+      const variants = selectedType === 'date'
+        ? [
+            { id: 'date-kw', label: 'Datum + Kalenderwoche' },
+            { id: 'time-date', label: 'Datum + Uhrzeit' }
+          ]
+        : [
+            { id: 'time-short', label: 'Uhrzeit (HH:MM)' },
+            { id: 'time-seconds', label: 'Uhrzeit + Sekunden' }
+          ];
+
+      variants.forEach((v) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'clock-option-btn';
+        b.textContent = v.label;
+        b.addEventListener('click', async () => {
+          try {
+            await window.sidebarAPI.invokePlugin('system-clock-date', 'apply-design', {
+              variant: v.id,
+              style: selectedStyle,
+              color: currentState?.accentColor || '#006666'
+            });
+          } catch {
+          }
+          await window.sidebarAPI.addBookmark({
+            type: 'plugin-item',
+            label: v.label,
+            target: `system-clock-date::clock-widget::${selectedType === 'date' ? 'calendar' : 'clock'}`
+          });
+          el.edPluginModal.hidden = true;
+        });
+        varGrid.appendChild(b);
+      });
+
+      styleWrap.append(styleLbl, styleGrid, varLbl, varGrid);
+    };
+
+    [
+      { id: 'time', label: 'Uhrzeit' },
+      { id: 'date', label: 'Datum' }
+    ].forEach((t) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'clock-option-btn';
+      btn.textContent = t.label;
+      btn.addEventListener('click', () => {
+        selectedType = t.id;
+        Array.from(typeGrid.children).forEach((c) => c.classList.remove('active'));
+        btn.classList.add('active');
+        renderStep2();
+      });
+      typeGrid.appendChild(btn);
+    });
+
+    el.pluginModalBody.append(typeLbl, typeGrid, styleWrap);
+    el.edPluginModal.hidden = false;
+    return;
+  }
+
+  const elements = Array.isArray(plug.sidebarElements) ? plug.sidebarElements : [];
+  if (!elements.length) {
+    const empty = document.createElement('span');
+    empty.className = 'setting-desc';
+    empty.textContent = 'Dieses Plugin bietet keine einbindbaren Elemente.';
+    el.pluginModalBody.appendChild(empty);
+  } else {
+    const grid = document.createElement('div');
+    grid.className = 'clock-option-grid';
+    elements.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'clock-option-btn';
+      btn.textContent = item.label;
+      btn.addEventListener('click', async () => {
+        await window.sidebarAPI.addBookmark({
+          type: 'plugin-item',
+          label: item.label,
+          target: `${plug.id}::${item.id}::${item.icon || 'puzzle'}`
+        });
+        el.edPluginModal.hidden = true;
+      });
+      grid.appendChild(btn);
+    });
+    el.pluginModalBody.appendChild(grid);
+  }
+  el.edPluginModal.hidden = false;
+}
+
+if (el.pluginModalClose) {
+  el.pluginModalClose.addEventListener('click', () => {
+    el.edPluginModal.hidden = true;
+  });
+}
+
+el.edAddPlugin.addEventListener('click', async (e) => {
+  e.stopPropagation();
   el.edInlineForm.hidden = true;
-  if (!el.edPluginPicker.hidden) {
-    el.edPluginPicker.hidden = true;
+  el.edEditBox.hidden = true;
+  el.edProgramPicker.hidden = true;
+  if (!el.edPluginDropdown.hidden) {
+    el.edPluginDropdown.hidden = true;
     return;
   }
   const overview = await window.sidebarAPI.getPluginsOverview();
   const installed = (overview?.installed || []).filter(
     (p) => Array.isArray(p.sidebarElements) && p.sidebarElements.length > 0
   );
-  el.edPluginPicker.innerHTML = '';
+  el.edPluginDropdown.innerHTML = '';
   if (!installed.length) {
     const empty = document.createElement('span');
     empty.className = 'setting-desc';
-    empty.textContent = 'Keine installierten Plugins mit einbindbaren Elementen vorhanden.';
-    el.edPluginPicker.appendChild(empty);
+    empty.style.padding = '6px 8px';
+    empty.textContent = 'Keine installierten Plugins vorhanden.';
+    el.edPluginDropdown.appendChild(empty);
   } else {
-    const byCategory = new Map();
-    installed.forEach((p) => {
-      const cat = p.category || 'Allgemein';
-      if (!byCategory.has(cat)) byCategory.set(cat, []);
-      byCategory.get(cat).push(p);
-    });
-    for (const [cat, plugs] of byCategory.entries()) {
-      const catEl = document.createElement('div');
-      catEl.className = 'picker-cat-title';
-      catEl.textContent = cat;
-      el.edPluginPicker.appendChild(catEl);
-      plugs.forEach((plug) => {
-        const plugTitle = document.createElement('div');
-        plugTitle.className = 'picker-plug-title';
-        plugTitle.textContent = plug.name;
-        const grid = document.createElement('div');
-        grid.className = 'picker-el-grid';
-        plug.sidebarElements.forEach((item) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'tool-btn';
-          btn.textContent = `+ ${item.label}`;
-          btn.addEventListener('click', async () => {
-            await window.sidebarAPI.addBookmark({
-              type: 'plugin-item',
-              label: item.label,
-              target: `${plug.id}::${item.id}::${item.icon || 'puzzle'}`
-            });
-            el.edPluginPicker.hidden = true;
-          });
-          grid.appendChild(btn);
-        });
-        el.edPluginPicker.append(plugTitle, grid);
+    installed.forEach((plug) => {
+      const itemBtn = document.createElement('button');
+      itemBtn.type = 'button';
+      itemBtn.className = 'plugin-dropdown-item';
+      itemBtn.innerHTML = `<span>${escapeHtml(plug.name)}</span><span class="module-ver">${escapeHtml(plug.category || '')}</span>`;
+      itemBtn.addEventListener('click', () => {
+        el.edPluginDropdown.hidden = true;
+        openPluginSelectionPopup(plug);
       });
-    }
+      el.edPluginDropdown.appendChild(itemBtn);
+    });
   }
-  el.edPluginPicker.hidden = false;
+  el.edPluginDropdown.hidden = false;
+});
+
+document.addEventListener('click', (e) => {
+  if (el.edPluginDropdown && !el.edPluginDropdown.hidden && !e.target.closest('.plugin-btn-anchor')) {
+    el.edPluginDropdown.hidden = true;
+  }
 });
 el.edInlineSave.addEventListener('click', async () => {
   const label = el.edInlineName.value.trim();
