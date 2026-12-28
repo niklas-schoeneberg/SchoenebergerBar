@@ -228,60 +228,69 @@
             <button class="tool-btn" id="edInlineCancel">✕</button>
           </div>
 
-          <div class="edit-box" id="edEditBox" hidden>
-            <div class="edit-box-header">
-              <span class="setting-title">Eintrag bearbeiten</span>
-              <button class="tool-btn" id="edEditCancel" type="button">✕</button>
-            </div>
-            <div class="edit-box-grid">
-              <label class="edit-field">
-                <span>Name</span>
-                <input type="text" id="edEditName" class="ctrl-input" placeholder="Name">
-              </label>
-              <label class="edit-field" id="edEditTargetWrap">
-                <span>Pfad / URL</span>
-                <div class="edit-target-row">
-                  <input type="text" id="edEditTarget" class="ctrl-input" placeholder="Pfad oder URL">
-                  <button class="tool-btn" id="edEditBrowse" type="button">…</button>
+          <div class="plugin-modal-overlay" id="edEditBox" hidden>
+            <div class="plugin-modal-card">
+              <div class="plugin-modal-header">
+                <span class="setting-title">Eintrag bearbeiten</span>
+                <button class="tool-btn" id="edEditCancel" type="button">✕</button>
+              </div>
+              <div class="plugin-modal-body">
+                <div class="edit-box-grid">
+                  <label class="edit-field">
+                    <span>Name</span>
+                    <input type="text" id="edEditName" class="ctrl-input" placeholder="Name">
+                  </label>
+                  <label class="edit-field" id="edEditTargetWrap">
+                    <span>Pfad / URL</span>
+                    <div class="edit-target-row">
+                      <input type="text" id="edEditTarget" class="ctrl-input" placeholder="Pfad oder URL">
+                      <button class="tool-btn" id="edEditBrowse" type="button">…</button>
+                    </div>
+                  </label>
                 </div>
-              </label>
-            </div>
-            <div class="edit-icon-row">
-              <div class="edit-icon-preview" id="edEditIconPreview"></div>
-              <button class="tool-btn" id="edEditIconAuto" type="button">Auto-Icon</button>
-              <button class="tool-btn" id="edEditIconPick" type="button">Eigenes Bild…</button>
-              <select id="edEditIconKey" class="ctrl-select" title="SVG-Symbol wählen">
-                <option value="">Standard-SVG</option>
-                <option value="link">Link</option>
-                <option value="file">Datei</option>
-                <option value="folder">Ordner</option>
-                <option value="program">Programm</option>
-                <option value="gamepad">Spiel</option>
-                <option value="terminal">Terminal</option>
-                <option value="globe">Web</option>
-                <option value="star">Favorit</option>
-              </select>
-              <button class="tool-btn primary" id="edEditSave" type="button">Speichern</button>
+                <div class="edit-icon-row">
+                  <div class="edit-icon-preview" id="edEditIconPreview"></div>
+                  <button class="tool-btn" id="edEditIconAuto" type="button">Auto-Icon</button>
+                  <button class="tool-btn" id="edEditIconPick" type="button">Eigenes Bild…</button>
+                  <select id="edEditIconKey" class="ctrl-select" title="SVG-Symbol wählen">
+                    <option value="">Standard-SVG</option>
+                    <option value="link">Link</option>
+                    <option value="file">Datei</option>
+                    <option value="folder">Ordner</option>
+                    <option value="program">Programm</option>
+                    <option value="gamepad">Spiel</option>
+                    <option value="terminal">Terminal</option>
+                    <option value="globe">Web</option>
+                    <option value="star">Favorit</option>
+                  </select>
+                  <button class="tool-btn primary" id="edEditSave" type="button">Speichern</button>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="program-picker-box" id="edProgramPicker" hidden>
-            <div class="program-picker-top">
-              <input type="text" id="progSearch" class="ctrl-input" placeholder="Installierte Spiele &amp; Programme durchsuchen…">
-              <button class="tool-btn" id="progCloseBtn" type="button">Schließen</button>
-            </div>
-            <div class="program-table-wrap">
-              <table class="program-table">
-                <thead>
-                  <tr>
-                    <th data-sort="name" class="sortable-th">Name <span class="sort-ind"></span></th>
-                    <th data-sort="drive" class="sortable-th">Laufwerk <span class="sort-ind"></span></th>
-                    <th data-sort="size" class="sortable-th">Größe <span class="sort-ind"></span></th>
-                    <th data-sort="date" class="sortable-th">Installierdatum <span class="sort-ind"></span></th>
-                  </tr>
-                </thead>
-                <tbody id="progTableBody"></tbody>
-              </table>
+          <div class="plugin-modal-overlay" id="edProgramPicker" hidden>
+            <div class="plugin-modal-card wide">
+              <div class="plugin-modal-header">
+                <span class="setting-title">Programm oder Spiel hinzufügen</span>
+                <button class="tool-btn" id="progCloseBtn" type="button">✕</button>
+              </div>
+              <div class="plugin-modal-body">
+                <input type="text" id="progSearch" class="ctrl-input" placeholder="Installierte Spiele &amp; Programme durchsuchen…">
+                <div class="program-table-wrap">
+                  <table class="program-table">
+                    <thead>
+                      <tr>
+                        <th data-sort="name" class="sortable-th">Name <span class="sort-ind"></span></th>
+                        <th data-sort="drive" class="sortable-th">Laufwerk <span class="sort-ind"></span></th>
+                        <th data-sort="size" class="sortable-th">Größe <span class="sort-ind"></span></th>
+                        <th data-sort="date" class="sortable-th">Installierdatum <span class="sort-ind"></span></th>
+                      </tr>
+                    </thead>
+                    <tbody id="progTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
 
