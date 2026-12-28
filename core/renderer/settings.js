@@ -940,7 +940,7 @@ el.edAddGroup.addEventListener('click', () => {
 el.edAddSep.addEventListener('click', async () => {
   await window.sidebarAPI.addBookmark({ type: 'separator' });
 });
-function openPluginSelectionPopup(plug) {
+async function openPluginSelectionPopup(plug) {
   if (!el.edPluginModal || !el.pluginModalBody) return;
   el.pluginModalTitle.textContent = plug.name || plug.id;
   el.pluginModalBody.innerHTML = '';
@@ -1053,6 +1053,14 @@ function openPluginSelectionPopup(plug) {
     return;
   }
 
+  if (plug.popupEntry) {
+    try {
+      const res = await window.sidebarAPI.invokePlugin(plug.id, 'open-popup');
+      if (res?.ok) return;
+    } catch {
+    }
+  }
+
   const elements = Array.isArray(plug.sidebarElements) ? plug.sidebarElements : [];
   if (!elements.length) {
     const empty = document.createElement('span');
@@ -1068,6 +1076,14 @@ function openPluginSelectionPopup(plug) {
       btn.className = 'clock-option-btn';
       btn.textContent = item.label;
       btn.addEventListener('click', async () => {
+        if (item.popupEntry) {
+          try {
+            await window.sidebarAPI.invokePlugin(plug.id, 'open-popup', { file: item.popupEntry, ...(item.popupOptions || {}) });
+          } catch {
+          }
+          el.edPluginModal.hidden = true;
+          return;
+        }
         await window.sidebarAPI.addBookmark({
           type: 'plugin-item',
           label: item.label,
