@@ -22,37 +22,14 @@ function ensureAppNodeModulesPath() {
 
 ensureAppNodeModulesPath();
 
-function tryLoadCoreOverride() {
-  if (process.env.SCHOENEBERGERBAR_OVERRIDE_ACTIVE) return false;
-  const overrideMain = path.join(BOOT_DATA_DIR, 'core-update', 'main.js');
-  const overridePkg = path.join(BOOT_DATA_DIR, 'core-update', 'package.json');
-  if (!fs.existsSync(overrideMain) || !fs.existsSync(overridePkg)) return false;
-  try {
-    const pkg = JSON.parse(fs.readFileSync(overridePkg, 'utf8'));
-    const a = String(pkg.version || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
-    const b = String(app.getVersion() || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
-    let newer = false;
-    for (let i = 0; i < 3; i++) {
-      if ((a[i] || 0) > (b[i] || 0)) { newer = true; break; }
-      if ((a[i] || 0) < (b[i] || 0)) break;
-    }
-    if (newer) {
-      ensureAppNodeModulesPath();
-      process.env.SCHOENEBERGERBAR_OVERRIDE_ACTIVE = '1';
-      process.env.SCHOENEBERGERBAR_OVERRIDE_VERSION = pkg.version;
-      require(overrideMain);
-      return true;
-    }
-  } catch (err) {
-    try {
-      fs.writeFileSync(path.join(BOOT_DATA_DIR, 'override-error.log'), String(err?.stack || err), 'utf8');
-    } catch {
-    }
+try {
+  const staleOverride = path.join(BOOT_DATA_DIR, 'core-update');
+  if (fs.existsSync(staleOverride)) {
+    fs.rmSync(staleOverride, { recursive: true, force: true });
   }
-  return false;
+} catch {
 }
 
-if (!tryLoadCoreOverride()) {
 const { SidebarStorage } = require('./storage');
 const { PluginManager } = require('./plugin-manager');
 const { PluginHost } = require('./plugin-host');
@@ -61,7 +38,7 @@ const APP_INSTALL_DIR = __dirname;
 const DATA_ROOT_DIR = BOOT_DATA_DIR;
 
 function getCurrentAppVersion() {
-  return process.env.SCHOENEBERGERBAR_OVERRIDE_VERSION || app.getVersion();
+  return app.getVersion();
 }
 
 let mainWindow = null;
@@ -652,6 +629,9 @@ async function checkForGitHubUpdate(openDialogIfNew = false) {
     if (!updateAvailable && data.body) {
       runtimeState.currentReleaseNotes = data.body;
     }
+    const exeAsset = Array.isArray(data.assets)
+      ? data.assets.find((a) => /\.exe$/i.test(a.name || '') && a.browser_download_url)
+      : null;
     const info = {
       kind: 'app',
       hasRelease: Boolean(latest),
@@ -660,7 +640,9 @@ async function checkForGitHubUpdate(openDialogIfNew = false) {
       updateAvailable,
       releaseNotes: data.body || '',
       releaseUrl: data.html_url || '',
-      tagName: data.tag_name || `v${latest}`
+      tagName: data.tag_name || `v${latest}`,
+      installerUrl: exeAsset?.browser_download_url || '',
+      installerName: exeAsset?.name || `SchönebergerBar-Installer-stable-v.${latest}.exe`
     };
     pendingUpdateInfo = info;
     if (updateAvailable) {
@@ -1195,52 +1177,46 @@ $items | ConvertTo-Json -Depth 3 -Compress
       }
 
       try {
-        const ref = pendingUpdateInfo.tagName || 'main';
-        let treeRes = await fetch(
-          `https://api.github.com/repos/niklas-schoeneberg/SchoenebergerBar/git/trees/${encodeURIComponent(ref)}?recursive=1`,
-          { headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' }, cache: 'no-store' }
-        );
-        if (!treeRes.ok) {
-          treeRes = await fetch(
-            'https://api.github.com/repos/niklas-schoeneberg/SchoenebergerBar/git/trees/main?recursive=1',
-            { headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' }, cache: 'no-store' }
-          );
+        if (!pendingUpdateInfo.installerUrl) {
+          throw new Error('Kein Installer-Asset im Release gefunden.');
         }
-        if (!treeRes.ok) throw new Error(`HTTP ${treeRes.status}`);
-        const treeData = await treeRes.json();
-        const coreFiles = (treeData.tree || []).filter(
-          (item) =>
-            item.type === 'blob' &&
-            item.path.startsWith('core/') &&
-            !item.path.includes('node_modules/')
+
+        const updateTmpDir = path.join(os.tmpdir(), 'schoenebergerbar-update');
+        await fs.promises.mkdir(updateTmpDir, { recursive: true });
+        const installerPath = path.join(
+          updateTmpDir,
+          pendingUpdateInfo.installerName || 'SchönebergerBar-Update.exe'
         );
-        if (coreFiles.length === 0) throw new Error('Keine Core-Dateien gefunden');
 
-        const updateDir = path.join(DATA_ROOT_DIR, 'core-update');
-        await fs.promises.mkdir(updateDir, { recursive: true });
+        const dlRes = await fetch(pendingUpdateInfo.installerUrl, {
+          headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' },
+          cache: 'no-store'
+        });
+        if (!dlRes.ok) throw new Error(`Download fehlgeschlagen: HTTP ${dlRes.status}`);
 
-        for (let i = 0; i < coreFiles.length; i++) {
-          const item = coreFiles[i];
-          const relPath = item.path.slice('core/'.length);
-          const rawUrl = `https://raw.githubusercontent.com/niklas-schoeneberg/SchoenebergerBar/${encodeURIComponent(ref)}/${item.path}?t=${Date.now()}`;
-          const fileRes = await fetch(rawUrl, {
-            headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' },
-            cache: 'no-store'
-          });
-          if (!fileRes.ok) throw new Error(`Fehler bei ${relPath}: HTTP ${fileRes.status}`);
-          const buf = Buffer.from(await fileRes.arrayBuffer());
-          const dest = path.join(updateDir, relPath);
-          await fs.promises.mkdir(path.dirname(dest), { recursive: true });
-          await fs.promises.writeFile(dest, buf);
+        const totalBytes = Number(dlRes.headers.get('content-length')) || 0;
+        const reader = dlRes.body.getReader();
+        const chunks = [];
+        let receivedBytes = 0;
 
-          const percent = Math.round(((i + 1) / coreFiles.length) * 100);
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          receivedBytes += value.length;
+          const percent = totalBytes > 0 ? Math.min(98, Math.round((receivedBytes / totalBytes) * 98)) : 50;
+          const mbDone = (receivedBytes / (1024 * 1024)).toFixed(1);
+          const mbTotal = totalBytes > 0 ? ` / ${(totalBytes / (1024 * 1024)).toFixed(1)} MB` : ' MB';
           if (updateWindow && !updateWindow.isDestroyed()) {
             updateWindow.webContents.send('update:progress', {
               percent,
-              statusText: `${i + 1}/${coreFiles.length} Dateien`
+              statusText: `${mbDone}${mbTotal}`
             });
           }
         }
+
+        await fs.promises.writeFile(installerPath, Buffer.concat(chunks));
+        downloadedInstallerPath = installerPath;
 
         await storage.saveConfig({
           justUpdatedVersion: pendingUpdateInfo.latestVersion,
@@ -1250,7 +1226,7 @@ $items | ConvertTo-Json -Depth 3 -Compress
         if (updateWindow && !updateWindow.isDestroyed()) {
           updateWindow.webContents.send('update:progress', {
             percent: 100,
-            statusText: 'Bereit',
+            statusText: 'Bereit für Neustart',
             readyForRestart: true
           });
         }
@@ -1263,11 +1239,48 @@ $items | ConvertTo-Json -Depth 3 -Compress
     ipcMain.handle('app:apply-update-and-restart', async () => {
       isQuitting = true;
       try {
+        if (downloadedInstallerPath && fs.existsSync(downloadedInstallerPath)) {
+          const updateTmpDir = path.dirname(downloadedInstallerPath);
+          const scriptPath = path.join(updateTmpDir, 'run-updater.ps1');
+          const exePath = process.execPath;
+          const installDir = path.dirname(exePath);
+          const currentPid = process.pid;
+          const safeInst = downloadedInstallerPath.replace(/'/g, "''");
+          const safeDir = installDir.replace(/'/g, "''");
+          const safeExe = exePath.replace(/'/g, "''");
+          const safeTmp = updateTmpDir.replace(/'/g, "''");
+
+          const psUpdater = [
+            `$targetPid = ${currentPid}`,
+            `for ($i = 0; $i -lt 40; $i++) {`,
+            `  $p = Get-Process -Id $targetPid -ErrorAction SilentlyContinue`,
+            `  if (-not $p) { break }`,
+            `  Start-Sleep -Milliseconds 250`,
+            `}`,
+            `Get-Process -Name "SchönebergerBar" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue`,
+            `Start-Sleep -Milliseconds 400`,
+            `Start-Process -FilePath '${safeInst}' -ArgumentList '/S', ('/D=' + '${safeDir}') -Wait`,
+            `Start-Sleep -Milliseconds 300`,
+            `if (Test-Path '${safeExe}') { Start-Process -FilePath '${safeExe}' }`,
+            `Start-Sleep -Seconds 2`,
+            `Remove-Item -Path '${safeTmp}' -Recurse -Force -ErrorAction SilentlyContinue`
+          ].join('\r\n');
+
+          await fs.promises.writeFile(scriptPath, psUpdater, 'utf8');
+          const child = spawn(
+            'powershell.exe',
+            ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', scriptPath],
+            { detached: true, stdio: 'ignore', windowsHide: true }
+          );
+          child.unref();
+        } else {
+          app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--relaunch') });
+        }
+
         if (fgWatcher && !fgWatcher.killed) fgWatcher.kill();
         app.releaseSingleInstanceLock();
       } catch {
       }
-      app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--relaunch') });
       app.exit(0);
       return { ok: true };
     });
@@ -1322,4 +1335,3 @@ app.on('before-quit', async () => {
   if (fgWatcher && !fgWatcher.killed) fgWatcher.kill();
   await pluginHost?.unloadAll();
 });
-}
