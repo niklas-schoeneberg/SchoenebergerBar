@@ -17,12 +17,14 @@ Module._resolveFilename = function (request, parent, isMain, options) {
 };
 
 class PluginHost {
-  constructor({ storage, pluginManager, dataRootDir, onStateChanged }) {
+  constructor({ storage, pluginManager, dataRootDir, onStateChanged, onDisplaysChanged }) {
     this.storage = storage;
     this.pluginManager = pluginManager;
     this.dataRootDir = dataRootDir;
     this.onStateChanged = onStateChanged;
+    this.onDisplaysChanged = onDisplaysChanged;
     this.activePlugins = new Map();
+    this.elementDisplays = new Map();
   }
 
   async syncAll(enabledMap) {
@@ -114,6 +116,19 @@ class PluginHost {
         entry.status = statusObj;
         this.onStateChanged?.();
       },
+      setElementDisplay: (elementId, displayObj) => {
+        const key = `${pluginId}::${elementId}`;
+        if (!displayObj) {
+          this.elementDisplays.delete(key);
+        } else {
+          this.elementDisplays.set(key, {
+            text: String(displayObj.text || ''),
+            subText: String(displayObj.subText || ''),
+            title: String(displayObj.title || '')
+          });
+        }
+        this.onDisplaysChanged?.(this.getElementDisplays());
+      },
       notifyState: () => {
         this.onStateChanged?.();
       }
@@ -150,6 +165,11 @@ class PluginHost {
     if (!entry) return;
     for (const ch of entry.handlers) {
       ipcMain.removeHandler(ch);
+    }
+    for (const key of Array.from(this.elementDisplays.keys())) {
+      if (key.startsWith(`${pluginId}::`)) {
+        this.elementDisplays.delete(key);
+      }
     }
     for (const win of entry.popups || []) {
       if (win && !win.isDestroyed()) win.close();
@@ -195,6 +215,14 @@ class PluginHost {
     const out = {};
     for (const [id, entry] of this.activePlugins.entries()) {
       out[id] = entry.status || null;
+    }
+    return out;
+  }
+
+  getElementDisplays() {
+    const out = {};
+    for (const [k, v] of this.elementDisplays.entries()) {
+      out[k] = v;
     }
     return out;
   }
