@@ -22,12 +22,23 @@ class PluginManager {
   }
 
   async fetchGitHubCatalog() {
-    const url = `${this.getRawBaseUrl()}/registry/plugins.json?t=${Date.now()}`;
+    const apiUrl = `https://api.github.com/repos/${this.repo}/contents/registry/plugins.json?ref=${encodeURIComponent(this.branch)}`;
+    const rawUrl = `${this.getRawBaseUrl()}/registry/plugins.json?t=${Date.now()}`;
     try {
-      const res = await fetch(url, {
-        headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' },
+      let res = await fetch(apiUrl, {
+        headers: {
+          'User-Agent': 'SchoenebergerBar-App',
+          Accept: 'application/vnd.github.raw+json',
+          'Cache-Control': 'no-cache'
+        },
         cache: 'no-store'
       });
+      if (!res.ok) {
+        res = await fetch(rawUrl, {
+          headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' },
+          cache: 'no-store'
+        });
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const catalog = await res.json();
       await fs.writeFile(this.cachePath, JSON.stringify(catalog, null, 2), 'utf8');
@@ -98,8 +109,22 @@ class PluginManager {
     const rawBase = `${this.getRawBaseUrl()}/${plug.githubPath}`;
 
     for (const relPath of files) {
-      const fileUrl = `${rawBase}/${relPath}`;
-      const res = await fetch(fileUrl, { headers: { 'User-Agent': 'SchoenebergerBar-App' } });
+      const apiFileUrl = `https://api.github.com/repos/${this.repo}/contents/${plug.githubPath}/${relPath}?ref=${encodeURIComponent(this.branch)}`;
+      const fileUrl = `${rawBase}/${relPath}?t=${Date.now()}`;
+      let res = await fetch(fileUrl, {
+        headers: { 'User-Agent': 'SchoenebergerBar-App', 'Cache-Control': 'no-cache' },
+        cache: 'no-store'
+      });
+      if (!res.ok) {
+        res = await fetch(apiFileUrl, {
+          headers: {
+            'User-Agent': 'SchoenebergerBar-App',
+            Accept: 'application/vnd.github.raw+json',
+            'Cache-Control': 'no-cache'
+          },
+          cache: 'no-store'
+        });
+      }
       if (!res.ok) {
         throw new Error(`Fehler beim Laden von ${relPath}: HTTP ${res.status}`);
       }
