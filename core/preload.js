@@ -45,6 +45,11 @@ contextBridge.exposeInMainWorld('sidebarAPI', {
     ipcRenderer.on('state:update', handler);
     return () => ipcRenderer.removeListener('state:update', handler);
   },
+  onPluginDisplays: (callback) => {
+    const handler = (_event, payload) => callback(payload);
+    ipcRenderer.on('state:plugin-displays', handler);
+    return () => ipcRenderer.removeListener('state:plugin-displays', handler);
+  },
   onUpdateProgress: (callback) => {
     const handler = (_event, payload) => callback(payload);
     ipcRenderer.on('update:progress', handler);
