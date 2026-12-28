@@ -1,0 +1,50 @@
+{
+  "id": "system-monitor",
+  "name": "System-Auslastung & Monitor - SchönebergerBar Addon",
+  "category": "System",
+  "version": "1.0.0",
+  "author": "Niklas Schöneberg",
+  "description": "Live-Auslastungs-Widgets für CPU, RAM, Laufwerke, Netzwerk und Akku inklusive Auswahl- & Design-Popup.",
+  "mainEntry": "plugin-main.js",
+  "sidebarElements": [
+    {
+      "id": "system-designer",
+      "label": "System-Widget gestalten",
+      "description": "Öffnet das Auswahl- & Design-Popup für System-Widgets",
+      "icon": "sliders"
+    },
+    {
+      "id": "cpu-ram",
+      "label": "CPU & RAM",
+      "description": "Live-Auslastung von Prozessor und Arbeitsspeicher",
+      "icon": "cpu"
+    },
+    {
+      "id": "disk-net",
+      "label": "Laufwerke & Netz",
+      "description": "Speicherplatz der Laufwerke und lokale IP-Adresse",
+      "icon": "hard-drive"
+    },
+    {
+      "id": "battery",
+      "label": "Akku & Energie",
+      "description": "Akkustand und Netzbetrieb-Status",
+      "icon": "battery"
+    },
+    {
+      "id": "dashboard",
+      "label": "System-Dashboard",
+      "description": "Kombiniertes Kompakt-Dashboard mit allen Werten",
+      "icon": "activity"
+    }
+  ],
+  "settingsSchema": [
+    {
+      "key": "alwaysOnTop",
+      "type": "boolean",
+      "label": "Widgets immer im Vordergrund",
+      "description": "Hält die System-Widgets über anderen Fenstern.",
+      "default": true
+    }
+  ]
+}
