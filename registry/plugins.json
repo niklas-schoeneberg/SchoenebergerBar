@@ -2,29 +2,20 @@
   "schemaVersion": 1,
   "repository": "niklas-schoeneberg/SchoenebergerBar",
   "categories": [
-    "Browser"
+    "Browser",
+    "System"
   ],
   "plugins": [
     {
       "id": "web-html-tag-commits",
       "name": "Web HTML-Tag Commits - SchönebergerBar Addon",
       "category": "Browser",
-      "version": "1.1.0",
+      "version": "1.0.0",
       "author": "Niklas Schöneberg",
       "description": "Element-Kommentierung auf Webseiten, getrennte Privat/Arbeit-Modi, CDP-Ansichts-Umschaltung (Desktop/Tablet/Mobil) sowie die Browser-Erweiterung.",
-      "releaseNotes": "## Web HTML-Tag Commits v1.1.0\n\n- **Webseiten-Filter:** Kommentare können gezielt für alle, nur bestimmte oder ausgeschlossene Webseiten angezeigt werden.\n- **Eigene Plugin-Einstellungen:** Auslöse-Modus und Standard-Arbeitsmodus direkt im Plugin konfigurierbar.\n- **Personalisierte Seitenleisten-Elemente:** Einzelne Funktionen lassen sich direkt in der Seitenleiste einbinden.",
       "githubPath": "plugins/Browser/web-html-tag-commits",
       "files": [
         "plugin.json",
-        "plugin-main.js",
-        "comment-storage.js",
-        "ipc-server.js",
-        "sidebar.html",
-        "sidebar.css",
-        "sidebar.js",
-        "explorer.html",
-        "explorer.css",
-        "explorer.js",
         "README.md",
         "chrome-extension/manifest.json",
         "chrome-extension/background.js",
@@ -35,6 +26,50 @@
         "chrome-extension/icons/icon-128.png"
       ],
       "hasBrowserExtension": true
+    },
+    {
+      "id": "system-clock-date",
+      "name": "Uhrzeit & Datum - SchönebergerBar Addon",
+      "category": "System",
+      "version": "1.0.0",
+      "author": "Niklas Schöneberg",
+      "description": "Frei konfigurierbare Uhrzeit- & Datums-Widgets (mit/ohne Sekunden, Datum, Kalenderwoche) inklusive Design-Auswahl-Popup.",
+      "githubPath": "plugins/System/system-clock-date",
+      "files": [
+        "plugin.json",
+        "README.md",
+        "plugin-main.js",
+        "plugin-preload.js",
+        "designer.html",
+        "designer.css",
+        "designer.js",
+        "widget.html",
+        "widget.css",
+        "widget.js"
+      ],
+      "hasBrowserExtension": false
+    },
+    {
+      "id": "system-monitor",
+      "name": "System-Auslastung & Monitor - SchönebergerBar Addon",
+      "category": "System",
+      "version": "1.0.0",
+      "author": "Niklas Schöneberg",
+      "description": "Live-Auslastungs-Widgets für CPU, RAM, Laufwerke, Netzwerk und Akku inklusive Auswahl- & Design-Popup.",
+      "githubPath": "plugins/System/system-monitor",
+      "files": [
+        "plugin.json",
+        "README.md",
+        "plugin-main.js",
+        "plugin-preload.js",
+        "designer.html",
+        "designer.css",
+        "designer.js",
+        "widget.html",
+        "widget.css",
+        "widget.js"
+      ],
+      "hasBrowserExtension": false
     }
   ]
 }
