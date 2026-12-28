@@ -44,7 +44,7 @@
         }
       ],
       "icon": "assets/app-icon-inverted.png",
-      "artifactName": "SchönebergerBar-Installer-stable-v.1.18.exe"
+      "artifactName": "SchönebergerBar-Installer-stable-v.1.19.exe"
     },
     "nsis": {
       "oneClick": false,
