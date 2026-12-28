@@ -2,22 +2,34 @@
   "id": "system-clock-date",
   "name": "Uhrzeit & Datum - SchönebergerBar Addon",
   "category": "System",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Niklas Schöneberg",
-  "description": "Frei konfigurierbare Uhrzeit- & Datums-Widgets (mit/ohne Sekunden, Datum, Kalenderwoche) inklusive Design-Auswahl-Popup.",
+  "description": "Live-Uhrzeit & Datum direkt in der Seitenleiste sowie frei konfigurierbare Uhrzeit (Widget) Desktop-Anzeigen.",
   "mainEntry": "plugin-main.js",
   "sidebarElements": [
     {
-      "id": "clock-designer",
-      "label": "Uhr & Datum gestalten",
-      "description": "Öffnet das Auswahl- & Design-Popup für Uhrzeit- und Datums-Widgets",
+      "id": "sidebar-time",
+      "label": "Uhrzeit (Seitenleiste)",
+      "description": "Zeigt die Uhrzeit direkt in der Seitenleiste (Klick: Sekunden ein/aus)",
       "icon": "clock"
     },
     {
-      "id": "clock-widget",
-      "label": "Uhrzeit & Datum",
-      "description": "Blendet das konfigurierte Uhrzeit-/Datums-Widget ein oder aus",
+      "id": "sidebar-date",
+      "label": "Datum (Seitenleiste)",
+      "description": "Zeigt Datum & Wochentag/KW direkt in der Seitenleiste",
       "icon": "calendar"
+    },
+    {
+      "id": "clock-designer",
+      "label": "Uhrzeit (Widget) gestalten",
+      "description": "Öffnet das Auswahl- & Design-Popup für das Desktop-Widget",
+      "icon": "sliders"
+    },
+    {
+      "id": "clock-widget",
+      "label": "Uhrzeit (Widget)",
+      "description": "Blendet das schwebende Desktop Uhrzeit (Widget) ein oder aus",
+      "icon": "clock"
     }
   ],
   "settingsSchema": [
@@ -25,7 +37,7 @@
       "key": "alwaysOnTop",
       "type": "boolean",
       "label": "Widgets immer im Vordergrund",
-      "description": "Hält die Uhrzeit- & Datums-Widgets über anderen Fenstern.",
+      "description": "Hält Desktop Uhrzeit (Widget) über anderen Fenstern.",
       "default": true
     }
   ]
