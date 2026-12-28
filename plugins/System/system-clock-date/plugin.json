@@ -1,0 +1,32 @@
+{
+  "id": "system-clock-date",
+  "name": "Uhrzeit & Datum - SchönebergerBar Addon",
+  "category": "System",
+  "version": "1.0.0",
+  "author": "Niklas Schöneberg",
+  "description": "Frei konfigurierbare Uhrzeit- & Datums-Widgets (mit/ohne Sekunden, Datum, Kalenderwoche) inklusive Design-Auswahl-Popup.",
+  "mainEntry": "plugin-main.js",
+  "sidebarElements": [
+    {
+      "id": "clock-designer",
+      "label": "Uhr & Datum gestalten",
+      "description": "Öffnet das Auswahl- & Design-Popup für Uhrzeit- und Datums-Widgets",
+      "icon": "clock"
+    },
+    {
+      "id": "clock-widget",
+      "label": "Uhrzeit & Datum",
+      "description": "Blendet das konfigurierte Uhrzeit-/Datums-Widget ein oder aus",
+      "icon": "calendar"
+    }
+  ],
+  "settingsSchema": [
+    {
+      "key": "alwaysOnTop",
+      "type": "boolean",
+      "label": "Widgets immer im Vordergrund",
+      "description": "Hält die Uhrzeit- & Datums-Widgets über anderen Fenstern.",
+      "default": true
+    }
+  ]
+}
