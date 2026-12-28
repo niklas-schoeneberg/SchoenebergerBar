@@ -398,6 +398,10 @@ async function openSettingsPopup(tab = '', focusPluginId = '') {
   });
 
   await settingsWindow.loadFile(path.join(APP_INSTALL_DIR, 'renderer', 'settings.html'));
+  try {
+    await fs.promises.writeFile(path.join(DATA_ROOT_DIR, 'data', 'settings-opened.flag'), String(Date.now()), 'utf8');
+  } catch {
+  }
 }
 
 function updateTrayMenu() {
@@ -1242,34 +1246,110 @@ $items | ConvertTo-Json -Depth 3 -Compress
         if (downloadedInstallerPath && fs.existsSync(downloadedInstallerPath)) {
           const updateTmpDir = path.dirname(downloadedInstallerPath);
           const scriptPath = path.join(updateTmpDir, 'run-updater.ps1');
+          const flagPath = path.join(DATA_ROOT_DIR, 'data', 'settings-opened.flag');
+          try {
+            if (fs.existsSync(flagPath)) fs.unlinkSync(flagPath);
+          } catch {
+          }
+
           const exePath = process.execPath;
           const installDir = path.dirname(exePath);
           const currentPid = process.pid;
+          const targetVer = String(pendingUpdateInfo?.latestVersion || '').trim();
           const safeInst = downloadedInstallerPath.replace(/'/g, "''");
           const safeDir = installDir.replace(/'/g, "''");
           const safeExe = exePath.replace(/'/g, "''");
           const safeTmp = updateTmpDir.replace(/'/g, "''");
+          const safeFlag = flagPath.replace(/'/g, "''");
+          const safeVer = targetVer.replace(/'/g, "''");
 
           const psUpdater = [
-            `$targetPid = ${currentPid}`,
-            `for ($i = 0; $i -lt 40; $i++) {`,
-            `  $p = Get-Process -Id $targetPid -ErrorAction SilentlyContinue`,
-            `  if (-not $p) { break }`,
-            `  Start-Sleep -Milliseconds 250`,
-            `}`,
-            `Get-Process -Name "SchönebergerBar" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue`,
-            `Start-Sleep -Milliseconds 400`,
-            `Start-Process -FilePath '${safeInst}' -ArgumentList '/S', ('/D=' + '${safeDir}') -Wait`,
-            `Start-Sleep -Milliseconds 300`,
-            `if (Test-Path '${safeExe}') { Start-Process -FilePath '${safeExe}' }`,
-            `Start-Sleep -Seconds 2`,
-            `Remove-Item -Path '${safeTmp}' -Recurse -Force -ErrorAction SilentlyContinue`
+            `Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase`,
+            `$xaml = @'`,
+            `<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"`,
+            `        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"`,
+            `        Title="SchönebergerBar Updater" Width="460" Height="190"`,
+            `        WindowStartupLocation="CenterScreen" WindowStyle="None"`,
+            `        ResizeMode="NoResize" Topmost="True" Background="#072222">`,
+            `  <Border BorderBrush="#33FFFFFF" BorderThickness="1" Background="#082828" Padding="20">`,
+            `    <Grid>`,
+            `      <Grid.RowDefinitions>`,
+            `        <RowDefinition Height="Auto"/>`,
+            `        <RowDefinition Height="Auto"/>`,
+            `        <RowDefinition Height="14"/>`,
+            `        <RowDefinition Height="Auto"/>`,
+            `        <RowDefinition Height="*"/>`,
+            `      </Grid.RowDefinitions>`,
+            `      <TextBlock Grid.Row="0" Text="SchönebergerBar Updater" Foreground="#FFFFFF" FontSize="17" FontWeight="SemiBold" FontFamily="Segoe UI"/>`,
+            `      <TextBlock x:Name="SubText" Grid.Row="1" Text="Update auf v${safeVer} wird vorbereitet…" Foreground="#B8D8D8" FontSize="12.5" Margin="0,6,0,0" FontFamily="Segoe UI"/>`,
+            `      <ProgressBar x:Name="ProgBar" Grid.Row="3" Height="10" Minimum="0" Maximum="100" Value="15" Background="#163D3D" Foreground="#14B8A6" BorderThickness="0"/>`,
+            `      <TextBlock x:Name="PctText" Grid.Row="4" Text="15%" Foreground="#80CBC4" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Bottom" FontFamily="Segoe UI"/>`,
+            `    </Grid>`,
+            `  </Border>`,
+            `</Window>`,
+            `'@`,
+            `$reader = [System.Xml.XmlReader]::Create([System.IO.StringReader]::new($xaml))`,
+            `$win = [Windows.Markup.XamlReader]::Load($reader)`,
+            `$sub = $win.FindName('SubText')`,
+            `$bar = $win.FindName('ProgBar')`,
+            `$pct = $win.FindName('PctText')`,
+            `$sync = [hashtable]::Synchronized(@{ StepText = 'Beende laufende SchönebergerBar-Instanz…'; Percent = 20; Done = $false })`,
+            `$rs = [runspacefactory]::CreateRunspace()`,
+            `$rs.Open()`,
+            `$ps = [powershell]::Create()`,
+            `$ps.Runspace = $rs`,
+            `$null = $ps.AddScript({`,
+            `  param($s, $targetPid, $instPath, $instDir, $exePath, $flagPath, $tmpDir)`,
+            `  for ($i = 0; $i -lt 40; $i++) {`,
+            `    $p = Get-Process -Id $targetPid -ErrorAction SilentlyContinue`,
+            `    if (-not $p) { break }`,
+            `    Start-Sleep -Milliseconds 250`,
+            `  }`,
+            `  Get-Process -Name 'SchönebergerBar' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue`,
+            `  Start-Sleep -Milliseconds 500`,
+            `  $s.StepText = 'Installiere neue Version (bitte warten)…'`,
+            `  $s.Percent = 45`,
+            `  $proc = Start-Process -FilePath $instPath -ArgumentList ("/S /D=" + $instDir) -PassThru`,
+            `  while (-not $proc.HasExited) {`,
+            `    if ($s.Percent -lt 75) { $s.Percent = $s.Percent + 2 }`,
+            `    Start-Sleep -Milliseconds 500`,
+            `  }`,
+            `  $s.StepText = 'Starte aktualisierte SchönebergerBar…'`,
+            `  $s.Percent = 82`,
+            `  if (Test-Path $exePath) { Start-Process -FilePath $exePath -WorkingDirectory $instDir }`,
+            `  $s.StepText = 'Warte auf Einstellungsfenster…'`,
+            `  $s.Percent = 92`,
+            `  for ($w = 0; $w -lt 100; $w++) {`,
+            `    if (Test-Path $flagPath) { break }`,
+            `    Start-Sleep -Milliseconds 250`,
+            `  }`,
+            `  $s.StepText = 'Update erfolgreich abgeschlossen!'`,
+            `  $s.Percent = 100`,
+            `  Start-Sleep -Milliseconds 500`,
+            `  Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue`,
+            `  $s.Done = $true`,
+            `}).AddArgument($sync).AddArgument(${currentPid}).AddArgument('${safeInst}').AddArgument('${safeDir}').AddArgument('${safeExe}').AddArgument('${safeFlag}').AddArgument('${safeTmp}')`,
+            `$handle = $ps.BeginInvoke()`,
+            `$timer = New-Object System.Windows.Threading.DispatcherTimer`,
+            `$timer.Interval = [TimeSpan]::FromMilliseconds(120)`,
+            `$timer.Add_Tick({`,
+            `  $sub.Text = $sync.StepText`,
+            `  $bar.Value = $sync.Percent`,
+            `  $pct.Text = "$($sync.Percent)%"`,
+            `  if ($sync.Done) {`,
+            `    $timer.Stop()`,
+            `    $win.Close()`,
+            `  }`,
+            `})`,
+            `$timer.Start()`,
+            `$null = $win.ShowDialog()`,
+            `try { $ps.EndInvoke($handle); $ps.Dispose(); $rs.Close() } catch {}`
           ].join('\r\n');
 
-          await fs.promises.writeFile(scriptPath, psUpdater, 'utf8');
+          await fs.promises.writeFile(scriptPath, '\uFEFF' + psUpdater, 'utf8');
           const child = spawn(
             'powershell.exe',
-            ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', scriptPath],
+            ['-STA', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', scriptPath],
             { detached: true, stdio: 'ignore', windowsHide: true }
           );
           child.unref();
@@ -1281,7 +1361,7 @@ $items | ConvertTo-Json -Depth 3 -Compress
         app.releaseSingleInstanceLock();
       } catch {
       }
-      app.exit(0);
+      setTimeout(() => app.exit(0), 250);
       return { ok: true };
     });
 
