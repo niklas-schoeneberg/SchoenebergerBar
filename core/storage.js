@@ -171,6 +171,8 @@ class SidebarStorage {
       type: itemInput.type || 'link',
       label: String(itemInput.label || '').trim(),
       target: String(itemInput.target || '').trim(),
+      icon: String(itemInput.icon || ''),
+      iconKey: String(itemInput.iconKey || ''),
       parentId: itemInput.parentId || null,
       collapsed: false
     };

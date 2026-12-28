@@ -866,6 +866,209 @@ if (!gotLock) {
       return next;
     });
 
+async function extractBookmarkIcon(item) {
+  const type = item?.type || 'link';
+  const target = String(item?.iconPath || item?.target || '').trim();
+  if (!target) return '';
+
+  if (type === 'file' || type === 'program' || type === 'folder') {
+    let resolved = target;
+    if (/\.lnk$/i.test(resolved)) {
+      try {
+        const sc = shell.readShortcutLink(resolved);
+        if (sc?.icon && fs.existsSync(sc.icon)) resolved = sc.icon;
+        else if (sc?.target && fs.existsSync(sc.target)) resolved = sc.target;
+      } catch {
+      }
+    }
+    try {
+      if (fs.existsSync(resolved)) {
+        const img = await app.getFileIcon(resolved, { size: 'normal' });
+        if (img && !img.isEmpty()) return img.toDataURL();
+      }
+    } catch {
+    }
+    return '';
+  }
+
+  if (type === 'link' && /^https?:\/\//i.test(target)) {
+    try {
+      const u = new URL(target);
+      const favUrl = `https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(u.origin)}`;
+      const res = await fetch(favUrl, { headers: { 'User-Agent': 'SchoenebergerBar-App' } });
+      if (res.ok) {
+        const ct = res.headers.get('content-type') || 'image/png';
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length > 0) {
+          return `data:${ct};base64,${buf.toString('base64')}`;
+        }
+      }
+    } catch {
+    }
+  }
+  return '';
+}
+
+function listInstalledProgramsAndGames() {
+  return new Promise((resolve) => {
+    const ps = `
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$vols = @{}
+try {
+  Get-Volume | Where-Object { $_.DriveLetter } | ForEach-Object {
+    $dl = ($_.DriveLetter.ToString().ToUpper() + ':')
+    $lbl = ($_.FileSystemLabel | Out-String).Trim()
+    $vols[$dl] = if ($lbl) { "$dl ($lbl)" } else { $dl }
+  }
+} catch {}
+
+$items = New-Object System.Collections.Generic.List[object]
+$seen = @{}
+
+$regPaths = @(
+  'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
+  'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
+  'HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'
+)
+
+foreach ($rp in $regPaths) {
+  Get-ItemProperty $rp -ErrorAction SilentlyContinue | ForEach-Object {
+    $name = [string]$_.DisplayName
+    if ([string]::IsNullOrWhiteSpace($name)) { return }
+    if ($_.SystemComponent -eq 1) { return }
+    if ($_.ParentKeyName) { return }
+    $key = $name.Trim().ToLower()
+    if ($seen.ContainsKey($key)) { return }
+
+    $iconRaw = ([string]$_.DisplayIcon).Trim().Trim('"')
+    $iconClean = ($iconRaw -replace ',\\s*-?\\d+$', '').Trim().Trim('"')
+    $loc = ([string]$_.InstallLocation).Trim().Trim('"')
+
+    $target = ''
+    if ($iconClean -and (Test-Path $iconClean) -and ($iconClean -match '\\.(exe|lnk)$')) {
+      $target = $iconClean
+    } elseif ($loc -and (Test-Path $loc)) {
+      $exe = Get-ChildItem -Path $loc -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'unins|setup|crash|update' } | Select-Object -First 1
+      if ($exe) { $target = $exe.FullName } else { $target = $loc }
+    } elseif ($iconClean -and (Test-Path $iconClean)) {
+      $target = $iconClean
+    }
+
+    $driveSrc = if ($loc) { $loc } elseif ($target) { $target } else { $iconClean }
+    $drive = ''
+    if ($driveSrc -match '^([A-Za-z]:)') {
+      $dl = $matches[1].ToUpper()
+      $drive = if ($vols.ContainsKey($dl)) { $vols[$dl] } else { $dl }
+    }
+
+    $sizeKB = 0
+    if ($_.EstimatedSize) { [void][int64]::TryParse([string]$_.EstimatedSize, [ref]$sizeKB) }
+    $sizeBytes = $sizeKB * 1024
+
+    $rawDate = ([string]$_.InstallDate).Trim()
+    $isoDate = ''
+    $dispDate = ''
+    if ($rawDate -match '^(\\d{4})(\\d{2})(\\d{2})$') {
+      $isoDate = "$($matches[1])-$($matches[2])-$($matches[3])"
+      $dispDate = "$($matches[3]).$($matches[2]).$($matches[1])"
+    }
+
+    $seen[$key] = $true
+    $items.Add([pscustomobject]@{
+      name = $name.Trim()
+      target = $target
+      iconPath = if ($iconClean -and (Test-Path $iconClean)) { $iconClean } else { $target }
+      drive = $drive
+      sizeBytes = $sizeBytes
+      installDate = $dispDate
+      installDateIso = $isoDate
+    })
+  }
+}
+
+try {
+  $steamReg = Get-ItemProperty 'HKCU:\\Software\\Valve\\Steam' -ErrorAction SilentlyContinue
+  $steamPath = $steamReg.SteamPath
+  if ($steamPath -and (Test-Path $steamPath)) {
+    $libPaths = @($steamPath)
+    $vdf = Join-Path $steamPath 'steamapps\\libraryfolders.vdf'
+    if (Test-Path $vdf) {
+      Get-Content $vdf -Raw | Select-String -Pattern '"path"\\s+"([^"]+)"' -AllMatches | ForEach-Object {
+        $_.Matches | ForEach-Object {
+          $p = $_.Groups[1].Value -replace '\\\\\\\\', '\\'
+          if ($p -and ($libPaths -notcontains $p)) { $libPaths += $p }
+        }
+      }
+    }
+    foreach ($lib in $libPaths) {
+      $sa = Join-Path $lib 'steamapps'
+      if (!(Test-Path $sa)) { continue }
+      Get-ChildItem -Path $sa -Filter 'appmanifest_*.acf' -File -ErrorAction SilentlyContinue | ForEach-Object {
+        $txt = Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue
+        if ($txt -match '"name"\\s+"([^"]+)"') {
+          $gName = $matches[1].Trim()
+          $gKey = $gName.ToLower()
+          if ($seen.ContainsKey($gKey)) { return }
+          $installDir = ''
+          if ($txt -match '"installdir"\\s+"([^"]+)"') { $installDir = Join-Path $sa ("common\\" + $matches[1]) }
+          $sz = [int64]0
+          if ($txt -match '"SizeOnDisk"\\s+"(\\d+)"') { $sz = [int64]$matches[1] }
+          $ts = [int64]0
+          if ($txt -match '"LastUpdated"\\s+"(\\d+)"') { $ts = [int64]$matches[1] }
+          $dIso = ''; $dDisp = ''
+          if ($ts -gt 0) {
+            $dt = [DateTimeOffset]::FromUnixTimeSeconds($ts).LocalDateTime
+            $dIso = $dt.ToString('yyyy-MM-dd')
+            $dDisp = $dt.ToString('dd.MM.yyyy')
+          }
+          $gTarget = $installDir
+          if ($installDir -and (Test-Path $installDir)) {
+            $exe = Get-ChildItem -Path $installDir -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'unins|crash|redist|dxsetup' } | Select-Object -First 1
+            if ($exe) { $gTarget = $exe.FullName }
+          }
+          $dl = ''
+          if ($lib -match '^([A-Za-z]:)') {
+            $d = $matches[1].ToUpper()
+            $dl = if ($vols.ContainsKey($d)) { $vols[$d] } else { $d }
+          }
+          $seen[$gKey] = $true
+          $items.Add([pscustomobject]@{
+            name = $gName
+            target = $gTarget
+            iconPath = $gTarget
+            drive = $dl
+            sizeBytes = $sz
+            installDate = $dDisp
+            installDateIso = $dIso
+          })
+        }
+      }
+    }
+  }
+} catch {}
+
+$items | ConvertTo-Json -Depth 3 -Compress
+`;
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+      windowsHide: true
+    });
+    const chunks = [];
+    child.stdout.on('data', (c) => chunks.push(c));
+    child.on('close', () => {
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8').trim();
+        if (!raw) return resolve([]);
+        const parsed = JSON.parse(raw);
+        resolve(Array.isArray(parsed) ? parsed : [parsed]);
+      } catch {
+        resolve([]);
+      }
+    });
+    child.on('error', () => resolve([]));
+  });
+}
+
     ipcMain.handle('bookmarks:pick-file', async () => {
       const res = await dialog.showOpenDialog(mainWindow, {
         title: 'Datei auswählen',
@@ -882,8 +1085,35 @@ if (!gotLock) {
       return res.canceled ? null : res.filePaths[0] || null;
     });
 
+    ipcMain.handle('bookmarks:pick-image', async () => {
+      const parentWin = settingsWindow && !settingsWindow.isDestroyed() ? settingsWindow : mainWindow;
+      const res = await dialog.showOpenDialog(parentWin, {
+        title: 'Symbol-Bild auswählen',
+        filters: [{ name: 'Bilder & Icons', extensions: ['png', 'ico', 'svg', 'jpg', 'jpeg', 'webp'] }],
+        properties: ['openFile']
+      });
+      if (res.canceled || !res.filePaths[0]) return null;
+      const fp = res.filePaths[0];
+      const ext = path.extname(fp).toLowerCase().slice(1);
+      const mime = ext === 'svg' ? 'image/svg+xml' : ext === 'ico' ? 'image/x-icon' : ext === 'jpg' ? 'image/jpeg' : `image/${ext || 'png'}`;
+      const buf = await fs.promises.readFile(fp);
+      return `data:${mime};base64,${buf.toString('base64')}`;
+    });
+
+    ipcMain.handle('bookmarks:extract-icon', async (_e, item) => {
+      return extractBookmarkIcon(item);
+    });
+
+    ipcMain.handle('programs:list-installed', async () => {
+      return listInstalledProgramsAndGames();
+    });
+
     ipcMain.handle('bookmarks:add', async (_e, item) => {
-      runtimeState.bookmarks = await storage.addBookmark(item || {});
+      const payload = { ...(item || {}) };
+      if (!payload.icon && !payload.iconKey && payload.type !== 'group' && payload.type !== 'separator' && payload.type !== 'plugin-item') {
+        payload.icon = await extractBookmarkIcon(payload);
+      }
+      runtimeState.bookmarks = await storage.addBookmark(payload);
       pushStateToRenderer();
       return runtimeState.bookmarks;
     });

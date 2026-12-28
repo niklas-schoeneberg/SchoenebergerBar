@@ -2,7 +2,8 @@ const TYPE_LABELS = {
   file: 'Datei',
   folder: 'Windows-Ordner',
   link: 'Link / URL',
-  group: 'Lesezeichen-Gruppe',
+  group: 'Seitenleisten-Ordner',
+  program: 'Programm / Spiel',
   separator: 'Trennlinie',
   'plugin-item': 'Plugin-Element'
 };
@@ -12,6 +13,11 @@ let inlineMode = null;
 let dragSourceId = null;
 let activePluginDetailId = null;
 let lastPluginsOverview = null;
+let editingBookmarkId = null;
+let editingIconData = '';
+let installedProgramsCache = null;
+let progSortKey = '';
+let progSortDir = 'none';
 
 const el = {
   btnClose: document.getElementById('btnClose'),
@@ -45,6 +51,7 @@ const el = {
   edAddFolder: document.getElementById('edAddFolder'),
   edAddLink: document.getElementById('edAddLink'),
   edAddGroup: document.getElementById('edAddGroup'),
+  edAddProgram: document.getElementById('edAddProgram'),
   edAddSep: document.getElementById('edAddSep'),
   edAddPlugin: document.getElementById('edAddPlugin'),
   edInlineForm: document.getElementById('edInlineForm'),
@@ -52,6 +59,21 @@ const el = {
   edInlineTarget: document.getElementById('edInlineTarget'),
   edInlineSave: document.getElementById('edInlineSave'),
   edInlineCancel: document.getElementById('edInlineCancel'),
+  edEditBox: document.getElementById('edEditBox'),
+  edEditName: document.getElementById('edEditName'),
+  edEditTargetWrap: document.getElementById('edEditTargetWrap'),
+  edEditTarget: document.getElementById('edEditTarget'),
+  edEditBrowse: document.getElementById('edEditBrowse'),
+  edEditIconPreview: document.getElementById('edEditIconPreview'),
+  edEditIconAuto: document.getElementById('edEditIconAuto'),
+  edEditIconPick: document.getElementById('edEditIconPick'),
+  edEditIconKey: document.getElementById('edEditIconKey'),
+  edEditSave: document.getElementById('edEditSave'),
+  edEditCancel: document.getElementById('edEditCancel'),
+  edProgramPicker: document.getElementById('edProgramPicker'),
+  progSearch: document.getElementById('progSearch'),
+  progCloseBtn: document.getElementById('progCloseBtn'),
+  progTableBody: document.getElementById('progTableBody'),
   edPluginPicker: document.getElementById('edPluginPicker'),
   editorList: document.getElementById('editorList'),
   btnClearBookmarks: document.getElementById('btnClearBookmarks'),
@@ -534,29 +556,36 @@ function renderEditorList(items) {
 
     const main = document.createElement('div');
     main.className = 'item-main';
+    if (item.icon) {
+      const thumb = document.createElement('img');
+      thumb.className = 'item-icon-thumb';
+      thumb.src = item.icon;
+      thumb.alt = '';
+      row.appendChild(thumb);
+    }
     const title = document.createElement('span');
     title.className = 'item-title';
     title.textContent = item.type === 'separator' ? '── Trennlinie ──' : item.label || '(Ohne Titel)';
     const sub = document.createElement('span');
     sub.className = 'item-sub';
-    sub.textContent = item.target ? `${TYPE_LABELS[item.type]} · ${item.target}` : TYPE_LABELS[item.type];
+    sub.textContent = item.target ? `${TYPE_LABELS[item.type] || item.type} · ${item.target}` : (TYPE_LABELS[item.type] || item.type);
     main.append(title, sub);
 
     const actions = document.createElement('div');
     actions.className = 'item-actions';
 
-    if (item.type !== 'group' && item.type !== 'separator' && groups.length > 0) {
+    if (item.type !== 'separator' && groups.length > 0) {
       const grpSel = document.createElement('select');
       grpSel.className = 'group-sel';
-      grpSel.title = 'Gruppe zuordnen';
+      grpSel.title = 'Ordner zuordnen';
       const noneOpt = document.createElement('option');
       noneOpt.value = '';
       noneOpt.textContent = 'Ebene 0';
       grpSel.appendChild(noneOpt);
-      groups.forEach((g) => {
+      groups.filter((g) => g.id !== item.id).forEach((g) => {
         const opt = document.createElement('option');
         opt.value = g.id;
-        opt.textContent = g.label || 'Gruppe';
+        opt.textContent = g.label || 'Ordner';
         if (item.parentId === g.id) opt.selected = true;
         grpSel.appendChild(opt);
       });
@@ -564,6 +593,15 @@ function renderEditorList(items) {
         await window.sidebarAPI.updateBookmark(item.id, { parentId: grpSel.value || null });
       });
       actions.appendChild(grpSel);
+    }
+
+    if (item.type !== 'separator') {
+      const editBtn = document.createElement('button');
+      editBtn.className = 'mini-act';
+      editBtn.textContent = '✎';
+      editBtn.title = 'Name, Pfad oder Symbol bearbeiten';
+      editBtn.addEventListener('click', () => openBookmarkEditor(item));
+      actions.appendChild(editBtn);
     }
 
     const upBtn = document.createElement('button');
@@ -677,6 +715,192 @@ el.rngHideDelay.addEventListener('input', () => {
 });
 el.rngHideDelay.addEventListener('change', () => {
   window.sidebarAPI.updateSettings({ hideDelayMs: Number(el.rngHideDelay.value) });
+});
+
+function updateEditIconPreview() {
+  if (!el.edEditIconPreview) return;
+  el.edEditIconPreview.innerHTML = '';
+  if (editingIconData) {
+    const img = document.createElement('img');
+    img.src = editingIconData;
+    img.alt = '';
+    el.edEditIconPreview.appendChild(img);
+  } else {
+    el.edEditIconPreview.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>';
+  }
+}
+
+function openBookmarkEditor(item) {
+  editingBookmarkId = item.id;
+  editingIconData = item.icon || '';
+  el.edEditName.value = item.label || '';
+  el.edEditTarget.value = item.target || '';
+  el.edEditTargetWrap.hidden = item.type === 'group';
+  el.edEditBrowse.hidden = item.type === 'link' || item.type === 'plugin-item';
+  el.edEditIconKey.value = item.iconKey || '';
+  updateEditIconPreview();
+  el.edEditBox.hidden = false;
+  el.edInlineForm.hidden = true;
+  el.edProgramPicker.hidden = true;
+  el.edPluginPicker.hidden = true;
+  el.edEditName.focus();
+}
+
+function formatSize(bytes) {
+  const b = Number(bytes) || 0;
+  if (b <= 0) return '—';
+  if (b >= 1024 * 1024 * 1024) return `${(b / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  return `${Math.max(1, Math.round(b / (1024 * 1024)))} MB`;
+}
+
+function renderProgramsTable() {
+  if (!el.progTableBody) return;
+  const q = (el.progSearch?.value || '').trim().toLowerCase();
+  let list = [...(installedProgramsCache || [])];
+  if (q) {
+    list = list.filter((p) =>
+      String(p.name || '').toLowerCase().includes(q) ||
+      String(p.drive || '').toLowerCase().includes(q)
+    );
+  }
+
+  if (progSortKey && progSortDir !== 'none') {
+    const dir = progSortDir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      if (progSortKey === 'size') return ((a.sizeBytes || 0) - (b.sizeBytes || 0)) * dir;
+      if (progSortKey === 'date') return String(a.installDateIso || '').localeCompare(String(b.installDateIso || '')) * dir;
+      if (progSortKey === 'drive') return String(a.drive || '').localeCompare(String(b.drive || '')) * dir;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'de') * dir;
+    });
+  }
+
+  document.querySelectorAll('.program-table th.sortable-th').forEach((th) => {
+    const ind = th.querySelector('.sort-ind');
+    if (!ind) return;
+    if (th.dataset.sort === progSortKey && progSortDir !== 'none') {
+      ind.textContent = progSortDir === 'asc' ? '▲' : '▼';
+    } else {
+      ind.textContent = '';
+    }
+  });
+
+  el.progTableBody.innerHTML = '';
+  if (!list.length) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td colspan="4">Keine Programme oder Spiele gefunden.</td>';
+    el.progTableBody.appendChild(tr);
+    return;
+  }
+
+  list.slice(0, 250).forEach((prog) => {
+    const tr = document.createElement('tr');
+    tr.className = 'prog-row';
+    tr.title = prog.target ? `Klicken zum Hinzufügen (${prog.target})` : prog.name;
+    tr.innerHTML = `
+      <td>${escapeHtml(prog.name)}</td>
+      <td>${escapeHtml(prog.drive || '—')}</td>
+      <td>${escapeHtml(formatSize(prog.sizeBytes))}</td>
+      <td>${escapeHtml(prog.installDate || '—')}</td>
+    `;
+    tr.addEventListener('click', async () => {
+      await window.sidebarAPI.addBookmark({
+        type: 'program',
+        label: prog.name,
+        target: prog.target || prog.iconPath || '',
+        iconPath: prog.iconPath || prog.target || ''
+      });
+      el.edProgramPicker.hidden = true;
+    });
+    el.progTableBody.appendChild(tr);
+  });
+}
+
+el.edAddProgram.addEventListener('click', async () => {
+  el.edInlineForm.hidden = true;
+  el.edEditBox.hidden = true;
+  el.edPluginPicker.hidden = true;
+  if (!el.edProgramPicker.hidden) {
+    el.edProgramPicker.hidden = true;
+    return;
+  }
+  el.edProgramPicker.hidden = false;
+  if (!installedProgramsCache) {
+    el.progTableBody.innerHTML = '<tr><td colspan="4">Scanne installierte Programme &amp; Spiele…</td></tr>';
+    installedProgramsCache = await window.sidebarAPI.listInstalledPrograms();
+  }
+  renderProgramsTable();
+});
+
+if (el.progCloseBtn) {
+  el.progCloseBtn.addEventListener('click', () => {
+    el.edProgramPicker.hidden = true;
+  });
+}
+if (el.progSearch) {
+  el.progSearch.addEventListener('input', renderProgramsTable);
+}
+document.querySelectorAll('.program-table th.sortable-th').forEach((th) => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    if (progSortKey !== key) {
+      progSortKey = key;
+      progSortDir = 'asc';
+    } else if (progSortDir === 'asc') {
+      progSortDir = 'desc';
+    } else if (progSortDir === 'desc') {
+      progSortDir = 'none';
+      progSortKey = '';
+    } else {
+      progSortDir = 'asc';
+    }
+    renderProgramsTable();
+  });
+});
+
+el.edEditCancel.addEventListener('click', () => {
+  el.edEditBox.hidden = true;
+  editingBookmarkId = null;
+});
+el.edEditBrowse.addEventListener('click', async () => {
+  const cur = (currentState?.bookmarks || []).find((b) => b.id === editingBookmarkId);
+  const picked = cur?.type === 'folder' ? await window.sidebarAPI.pickFolder() : await window.sidebarAPI.pickFile();
+  if (picked) el.edEditTarget.value = picked;
+});
+el.edEditIconAuto.addEventListener('click', async () => {
+  const cur = (currentState?.bookmarks || []).find((b) => b.id === editingBookmarkId);
+  if (!cur) return;
+  const extracted = await window.sidebarAPI.extractIcon({
+    type: cur.type,
+    target: el.edEditTarget.value.trim()
+  });
+  editingIconData = extracted || '';
+  if (extracted) el.edEditIconKey.value = '';
+  updateEditIconPreview();
+});
+el.edEditIconPick.addEventListener('click', async () => {
+  const img = await window.sidebarAPI.pickImage();
+  if (img) {
+    editingIconData = img;
+    el.edEditIconKey.value = '';
+    updateEditIconPreview();
+  }
+});
+el.edEditIconKey.addEventListener('change', () => {
+  if (el.edEditIconKey.value) {
+    editingIconData = '';
+    updateEditIconPreview();
+  }
+});
+el.edEditSave.addEventListener('click', async () => {
+  if (!editingBookmarkId) return;
+  await window.sidebarAPI.updateBookmark(editingBookmarkId, {
+    label: el.edEditName.value.trim(),
+    target: el.edEditTarget.value.trim(),
+    icon: editingIconData,
+    iconKey: el.edEditIconKey.value
+  });
+  el.edEditBox.hidden = true;
+  editingBookmarkId = null;
 });
 
 el.edAddFile.addEventListener('click', async () => {
