@@ -158,13 +158,22 @@ class PluginManager {
     ]);
 
     const installedMap = new Map(installed.map((p) => [p.id, p]));
+    const isNewer = (latest, current) => {
+      const a = String(latest || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+      const b = String(current || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+      for (let i = 0; i < 3; i++) {
+        if ((a[i] || 0) > (b[i] || 0)) return true;
+        if ((a[i] || 0) < (b[i] || 0)) return false;
+      }
+      return false;
+    };
     const installedList = installed.map((inst) => {
       const remote = catalog.plugins.find((c) => c.id === inst.id);
       return {
         ...inst,
         latestVersion: remote?.version || inst.version,
         releaseNotes: remote?.releaseNotes || '',
-        updateAvailable: Boolean(remote && remote.version !== inst.version)
+        updateAvailable: Boolean(remote && isNewer(remote.version, inst.version))
       };
     });
 
