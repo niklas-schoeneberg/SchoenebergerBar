@@ -5,12 +5,11 @@
 
 <br />
 
-Dieses **SchönebergerBar Plugin** (Kategorie: **System**) stellt frei gestaltbare, schwebende Uhrzeit- und Datums-Widgets für deinen Windows-Desktop bereit.
+Dieses **SchönebergerBar Plugin** (Kategorie: **System**) zeigt Uhrzeit &amp; Datum direkt in der Seitenleiste an und bietet zusätzlich frei platzierbare Desktop-Widgets.
 
 ### Funktionen
-* **Varianten:** Uhrzeit (`HH:MM`), Uhrzeit mit Sekunden (`HH:MM:SS`), Uhrzeit + Datum, Datum + Kalenderwoche.
-* **Design-Auswahl-Popup:** Wähle Stil (*Glass*, *Kompakt*, *Minimal*) und Farbschema (*#006666 Petrol*, *Eis-Weiß*, *Cyan*, *Smaragd*, *Bernstein* oder eigene Farbe).
-* **Frei platzierbar:** Ziehe das Widget per Maus an jede gewünschte Position – Position und Design werden automatisch gespeichert.
+* **Direkt in der Seitenleiste:** *Uhrzeit (Seitenleiste)* (`HH:MM` + Sekunden) und *Datum (Seitenleiste)* (`TT.MM.` + Wochentag/KW).
+* **Auf dem Desktop:** *Uhrzeit (Widget)* mit eigenem Design-Auswahl-Popup (Varianten, Stil *Glass/Kompakt/Minimal* und Farbwahl).
 
 </details>
 
@@ -19,11 +18,10 @@ Dieses **SchönebergerBar Plugin** (Kategorie: **System**) stellt frei gestaltba
 
 <br />
 
-This **SchönebergerBar Plugin** (Category: **System**) provides customizable floating clock and date widgets for your Windows desktop.
+This **SchönebergerBar Plugin** (Category: **System**) displays live time &amp; date directly inside the sidebar and also offers customizable floating desktop widgets.
 
 ### Features
-* **Variants:** Time (`HH:MM`), Time with seconds (`HH:MM:SS`), Time + Date, Date + Calendar Week.
-* **Design Picker Popup:** Choose style (*Glass*, *Compact*, *Minimal*) and color theme (*#006666 Petrol*, *Ice White*, *Cyan*, *Emerald*, *Amber*, or custom color).
-* **Draggable & Persistent:** Drag the widget anywhere on screen; position and design are saved automatically.
+* **Directly in Sidebar:** *Time (Sidebar)* (`HH:MM` + seconds) and *Date (Sidebar)* (`DD.MM.` + weekday/week).
+* **On Desktop:** *Uhrzeit (Widget)* with a dedicated design picker popup (variants, *Glass/Compact/Minimal* styles, and custom colors).
 
 </details>
