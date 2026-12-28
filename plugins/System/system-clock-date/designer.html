@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark">
+  <title>Uhrzeit &amp; Datum gestalten</title>
+  <link rel="stylesheet" href="designer.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <h1>Uhrzeit &amp; Datum · Design</h1>
+      <button class="close-btn" id="btnClose" title="Schließen">✕</button>
+    </header>
+
+    <main class="body">
+      <div class="block">
+        <span class="label">1. Variante auswählen</span>
+        <div class="grid-2" id="variantGrid">
+          <button class="opt-btn" data-variant="time-short" type="button">Uhrzeit (HH:MM)</button>
+          <button class="opt-btn active" data-variant="time-seconds" type="button">Uhrzeit + Sekunden</button>
+          <button class="opt-btn" data-variant="time-date" type="button">Uhrzeit + Datum</button>
+          <button class="opt-btn" data-variant="date-kw" type="button">Datum + Kalenderwoche</button>
+        </div>
+      </div>
+
+      <div class="block">
+        <span class="label">2. Stil festlegen</span>
+        <div class="grid-3" id="styleGrid">
+          <button class="opt-btn active" data-style="glass" type="button">Glass</button>
+          <button class="opt-btn" data-style="compact" type="button">Kompakt</button>
+          <button class="opt-btn" data-style="minimal" type="button">Minimal</button>
+        </div>
+      </div>
+
+      <div class="block">
+        <span class="label">3. Farbe wählen</span>
+        <div class="color-row">
+          <button class="swatch active" data-color="#006666" style="background:#006666" title="Petrol"></button>
+          <button class="swatch" data-color="#0ea5e9" style="background:#0ea5e9" title="Cyan"></button>
+          <button class="swatch" data-color="#10b981" style="background:#10b981" title="Smaragd"></button>
+          <button class="swatch" data-color="#f59e0b" style="background:#f59e0b" title="Bernstein"></button>
+          <button class="swatch" data-color="#ffffff" style="background:#ffffff" title="Eis-Weiß"></button>
+          <input type="color" id="customColor" value="#006666" class="color-picker" title="Eigene Farbe">
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <button class="btn" id="btnCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="btnConfirm" type="button">Bestätigen &amp; Anzeigen</button>
+    </footer>
+  </div>
+  <script src="designer.js"></script>
+</body>
+</html>
